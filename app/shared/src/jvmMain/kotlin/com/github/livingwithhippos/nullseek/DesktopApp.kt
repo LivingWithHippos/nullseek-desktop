@@ -1,5 +1,10 @@
 package com.github.livingwithhippos.nullseek
 
+import com.github.livingwithhippos.nullseek.resources.*
+import org.jetbrains.compose.resources.stringResource
+import com.github.livingwithhippos.nullseek.ui.utils.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.Text
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -10,6 +15,7 @@ import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSiz
 import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import com.github.livingwithhippos.nullseek.ui.navigation.LocalActiveDownloads
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isCtrlPressed
@@ -36,13 +42,19 @@ import org.koin.compose.viewmodel.koinViewModel
 /** Desktop counterpart of the Android MainActivity content. */
 @OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
 @Composable
-fun NullSeekDesktopApp(viewModel: NullRootViewModel = koinViewModel()) {
+fun NullSeekDesktopApp(
+    closeRequested: Boolean = false,
+    onCloseCancelled: () -> Unit = {},
+    onExit: () -> Unit = {},
+    viewModel: NullRootViewModel = koinViewModel(),
+) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     val themeColor by viewModel.themeColor.collectAsStateWithLifecycle()
     val useStandardFont by viewModel.useStandardFont.collectAsStateWithLifecycle()
     val darkTheme = shouldUseDarkTheme(themeMode)
     val accessibility by viewModel.accessibility.collectAsStateWithLifecycle()
+    val activeDownloads by viewModel.activeDownloads.collectAsStateWithLifecycle()
     val toastHostState = remember { SnackbarHostState() }
     val baseDensity = LocalDensity.current
     val density =
@@ -60,6 +72,7 @@ fun NullSeekDesktopApp(viewModel: NullRootViewModel = koinViewModel()) {
     CompositionLocalProvider(
         LocalDensity provides density,
         LocalReduceMotion provides accessibility.reduceMotion,
+        LocalActiveDownloads provides activeDownloads,
     ) {
         NullSeekTheme(
             darkTheme = darkTheme,
@@ -99,6 +112,15 @@ fun NullSeekDesktopApp(viewModel: NullRootViewModel = koinViewModel()) {
                         loadUsenetDetails = { usenetDownload -> viewModel.loadUsenetDetails(usenetDownload, false) },
                         closeDetails = { viewModel.closeDetails() },
                     )
+                    QuitConfirmation(
+                        closeRequested = closeRequested,
+                        activeDownloads = activeDownloads,
+                        onCancel = onCloseCancelled,
+                        onQuit = {
+                            viewModel.stopDownloads()
+                            onExit()
+                        },
+                    )
                     SnackbarHost(
                         hostState = toastHostState,
                         modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp),
@@ -107,4 +129,26 @@ fun NullSeekDesktopApp(viewModel: NullRootViewModel = koinViewModel()) {
             }
         }
     }
+}
+
+/** Asks before quitting while downloads are queued or running; quits right away otherwise. */
+@Composable
+private fun QuitConfirmation(
+    closeRequested: Boolean,
+    activeDownloads: Int,
+    onCancel: () -> Unit,
+    onQuit: () -> Unit,
+) {
+    if (!closeRequested) return
+    if (activeDownloads == 0) {
+        LaunchedEffect(Unit) { onQuit() }
+        return
+    }
+    AlertDialog(
+        onDismissRequest = onCancel,
+        title = { Text(stringResource(Res.string.downloads_quit_title)) },
+        text = { Text(stringResource(Res.string.downloads_quit_message, activeDownloads)) },
+        confirmButton = { TextButton(onClick = onQuit) { Text(stringResource(Res.string.downloads_quit_confirm)) } },
+        dismissButton = { TextButton(onClick = onCancel) { Text(stringResource(Res.string.cancel)) } },
+    )
 }

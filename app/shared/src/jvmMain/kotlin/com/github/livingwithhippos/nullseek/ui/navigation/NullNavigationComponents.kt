@@ -17,7 +17,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalDrawerSheet
@@ -233,11 +236,7 @@ fun NullNavigationRail(
                         }
                     },
                     icon = {
-                        Icon(
-                            painter = painterResource(nullDestination.selectedIcon),
-                            contentDescription = stringResource(nullDestination.iconTextId,
-                            ),
-                        )
+                        DestinationIcon(nullDestination)
                     },
                 )
             }
@@ -263,10 +262,7 @@ fun NullBottomNavigationBar(
                     }
                 },
                 icon = {
-                    Icon(
-                        painter = painterResource(nullDestination.selectedIcon),
-                        contentDescription = stringResource(nullDestination.iconTextId),
-                    )
+                    DestinationIcon(nullDestination)
                 },
             )
         }
@@ -361,11 +357,7 @@ fun PermanentNavigationDrawerContent(
                                 )
                             },
                             icon = {
-                                Icon(
-                                    painter = painterResource(nullDestination.selectedIcon),
-                                    contentDescription = stringResource(nullDestination.iconTextId,
-                                    ),
-                                )
+                                DestinationIcon(nullDestination)
                             },
                             colors = NavigationDrawerItemDefaults.colors(
                                 unselectedContainerColor = Color.Transparent,
@@ -483,11 +475,7 @@ fun ModalNavigationDrawerContent(
                                 )
                             },
                             icon = {
-                                Icon(
-                                    painter = painterResource(nullDestination.selectedIcon),
-                                    contentDescription = stringResource(nullDestination.iconTextId,
-                                    ),
-                                )
+                                DestinationIcon(nullDestination)
                             },
                             colors = NavigationDrawerItemDefaults.colors(
                                 unselectedContainerColor = Color.Transparent,
@@ -551,3 +539,22 @@ enum class LayoutType {
 
 fun NavDestination?.hasRoute(destination: TopLevelDestination): Boolean =
     this?.hasRoute(destination.route::class) ?: false
+
+/** Number of queued or running downloads, shown as a badge on the Downloads destination. */
+val LocalActiveDownloads = compositionLocalOf { 0 }
+
+@Composable
+private fun DestinationIcon(destination: TopLevelDestination) {
+    val active = LocalActiveDownloads.current
+    val icon: @Composable () -> Unit = {
+        Icon(
+            painter = painterResource(destination.selectedIcon),
+            contentDescription = stringResource(destination.iconTextId),
+        )
+    }
+    if (destination.route == Route.Downloads && active > 0) {
+        BadgedBox(badge = { Badge { Text(active.toString()) } }) { icon() }
+    } else {
+        icon()
+    }
+}

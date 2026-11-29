@@ -42,6 +42,7 @@ import com.github.livingwithhippos.nullseek.ui.navigation.NavigationActions
 import com.github.livingwithhippos.nullseek.ui.navigation.NullNavigationWrapper
 import com.github.livingwithhippos.nullseek.ui.navigation.Route
 import com.github.livingwithhippos.nullseek.ui.navigation.SETTINGS_DESTINATION
+import com.github.livingwithhippos.nullseek.ui.downloads.DownloadsScreen
 import com.github.livingwithhippos.nullseek.ui.navigation.TOP_LEVEL_DESTINATIONS
 import com.github.livingwithhippos.nullseek.ui.newdownload.NewDownloadScreen
 import com.github.livingwithhippos.nullseek.ui.providers.ProvidersScreen
@@ -213,6 +214,9 @@ private fun NullNavHost(
                     navController.navigate(Route.ExternalServices)
                 },
             )
+        }
+        composable<Route.Downloads> {
+            DownloadsScreen()
         }
         composable<Route.Settings> {
             SettingsScreen(

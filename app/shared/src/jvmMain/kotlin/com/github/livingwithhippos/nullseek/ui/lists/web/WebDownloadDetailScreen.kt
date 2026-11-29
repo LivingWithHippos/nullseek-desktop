@@ -1,5 +1,6 @@
 package com.github.livingwithhippos.nullseek.ui.lists.web
 
+import com.github.livingwithhippos.nullseek.ui.utils.DownloadButton
 import com.github.livingwithhippos.nullseek.platform.text
 
 import com.github.livingwithhippos.nullseek.core.domain.DebridCapabilities
@@ -638,6 +639,12 @@ private fun WebDownloadLinkCard(
                     }
                 }
 
+                DownloadButton(
+                    url = result.url,
+                    fileName = displayTitle.takeUnless { result.isZipped },
+                    primary = !isMedia,
+                )
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -656,7 +663,7 @@ private fun WebDownloadLinkCard(
                             Text(text = stringResource(Res.string.action_open_link))
                         }
                     } else {
-                        Button(
+                        FilledTonalButton(
                             onClick = { openWebPage(result.url) },
                             modifier = Modifier.weight(1f),
                         ) {

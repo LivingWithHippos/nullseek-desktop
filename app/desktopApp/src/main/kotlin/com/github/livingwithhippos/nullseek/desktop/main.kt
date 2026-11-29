@@ -8,6 +8,10 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerButton
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.onPointerEvent
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -47,8 +51,10 @@ fun main() {
     setLinuxWmClass()
     application {
         val windowState = rememberWindowState(size = DpSize(1280.dp, 820.dp))
+        // the app asks first when downloads are running, then calls exitApplication
+        var closeRequested by remember { mutableStateOf(false) }
         Window(
-            onCloseRequest = ::exitApplication,
+            onCloseRequest = { closeRequested = true },
             title = "NullSeek",
             icon = painterResource(Res.drawable.logo),
             state = windowState,
@@ -66,7 +72,11 @@ fun main() {
                             if (event.button == PointerButton.Back) BackDispatcher.dispatch()
                         },
                 ) {
-                    NullSeekDesktopApp()
+                    NullSeekDesktopApp(
+                        closeRequested = closeRequested,
+                        onCloseCancelled = { closeRequested = false },
+                        onExit = ::exitApplication,
+                    )
                 }
             }
         }

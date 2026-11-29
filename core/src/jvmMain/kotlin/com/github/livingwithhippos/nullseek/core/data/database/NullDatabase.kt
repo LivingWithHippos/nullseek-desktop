@@ -3,11 +3,13 @@ package com.github.livingwithhippos.nullseek.core.data.database
 import androidx.room3.AutoMigration
 import androidx.room3.Database
 import androidx.room3.RoomDatabase
+import com.github.livingwithhippos.nullseek.core.data.database.dao.DownloadDao
 import com.github.livingwithhippos.nullseek.core.data.database.dao.ExternalServiceDao
 import com.github.livingwithhippos.nullseek.core.data.database.dao.ImdbFavouriteDao
 import com.github.livingwithhippos.nullseek.core.data.database.dao.IndexerDao
 import com.github.livingwithhippos.nullseek.core.data.database.dao.NullProviderDao
 import com.github.livingwithhippos.nullseek.core.data.database.dao.StremioAddonDao
+import com.github.livingwithhippos.nullseek.core.data.database.model.DownloadEntity
 import com.github.livingwithhippos.nullseek.core.data.database.model.ExternalServiceEntity
 import com.github.livingwithhippos.nullseek.core.data.database.model.ImdbFavouriteEntity
 import com.github.livingwithhippos.nullseek.core.data.database.model.IndexerEntity
@@ -21,13 +23,15 @@ import com.github.livingwithhippos.nullseek.core.data.database.model.StremioAddo
         IndexerEntity::class,
         StremioAddonEntity::class,
         ImdbFavouriteEntity::class,
+        DownloadEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = true,
     // the builder falls back to destructive migrations: every version bump needs a migration here,
     // or saved providers, services and addons are wiped
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
+        AutoMigration(from = 2, to = 3),
     ],
 )
 abstract class NullDatabase : RoomDatabase() {
@@ -40,4 +44,6 @@ abstract class NullDatabase : RoomDatabase() {
     abstract fun stremioAddon(): StremioAddonDao
 
     abstract fun imdbFavourite(): ImdbFavouriteDao
+
+    abstract fun download(): DownloadDao
 }

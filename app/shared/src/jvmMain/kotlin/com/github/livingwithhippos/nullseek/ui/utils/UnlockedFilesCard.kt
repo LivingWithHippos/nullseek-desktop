@@ -200,6 +200,8 @@ fun UnlockedFilesCard(
                 }
             }
 
+            DownloadAllButtons(files = files.filter { !it.failed })
+
             if (files.size > UNLOCKED_SEARCH_MIN_FILES) {
                 OutlinedTextField(
                     value = query,
@@ -326,6 +328,7 @@ private fun UnlockedFileRow(
                 DownloadLinkActions(
                     url = file.url,
                     title = file.name,
+                    size = file.size,
                     streamingPageUrl = file.streamingPageUrl,
                     defaultPlayer = defaultPlayer,
                     onPlay = { onPlay(file.url) },

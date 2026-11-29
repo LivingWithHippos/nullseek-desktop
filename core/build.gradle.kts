@@ -39,6 +39,8 @@ kotlin {
             implementation(libs.kotlin.testJunit)
             implementation(libs.junit)
             implementation(libs.kotlinx.coroutinesTest)
+            implementation(project.dependencies.platform(libs.okhttp.bom))
+            implementation(libs.okhttp.mockwebserver)
         }
     }
 }

@@ -184,6 +184,9 @@ fun DownloadLinkActions(
     onPlay: () -> Unit,
     modifier: Modifier = Modifier,
     streamingPageUrl: String? = null,
+    size: Long? = null,
+    // null lets the server name the file, e.g. zips
+    downloadFileName: String? = title,
 ) {
     // Real-Debrid marks streamable links even when the title has no media extension
     val isMedia = isStreamableOrSubtitle(title) || streamingPageUrl != null
@@ -222,6 +225,8 @@ fun DownloadLinkActions(
             }
         }
 
+        DownloadButton(url = url, fileName = downloadFileName, size = size, primary = !isMedia)
+
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -240,7 +245,7 @@ fun DownloadLinkActions(
                     Text(text = stringResource(Res.string.action_open_link))
                 }
             } else {
-                Button(
+                FilledTonalButton(
                     onClick = { openWebPage(url) },
                     modifier = Modifier.weight(1f),
                 ) {

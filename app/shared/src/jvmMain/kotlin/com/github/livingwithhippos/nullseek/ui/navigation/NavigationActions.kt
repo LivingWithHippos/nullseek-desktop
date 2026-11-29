@@ -70,6 +70,12 @@ val TOP_LEVEL_DESTINATIONS =
             unselectedIcon = Res.drawable.ic_manage_search,
             iconTextId = Res.string.search,
         ),
+        TopLevelDestination(
+            route = Route.Downloads,
+            selectedIcon = Res.drawable.ic_download,
+            unselectedIcon = Res.drawable.ic_download,
+            iconTextId = Res.string.downloads,
+        ),
     )
 
 /**

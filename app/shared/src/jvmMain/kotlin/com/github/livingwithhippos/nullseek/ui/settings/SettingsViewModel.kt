@@ -1,5 +1,6 @@
 package com.github.livingwithhippos.nullseek.ui.settings
 
+import com.github.livingwithhippos.nullseek.data.repository.DownloadSettings
 import com.github.livingwithhippos.nullseek.data.repository.AccessibilitySettings
 import org.jetbrains.compose.resources.StringResource
 
@@ -74,6 +75,33 @@ class SettingsViewModel(
             started = SharingStarted.WhileSubscribed(5000),
             initialValue = false,
         )
+
+    val downloadSettings: StateFlow<DownloadSettings> =
+        preferencesRepository.downloadSettings.stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.Eagerly,
+            initialValue = DownloadSettings(),
+        )
+
+    fun setDownloadDirectory(path: String?) {
+        viewModelScope.launch { preferencesRepository.setDownloadDirectory(path) }
+    }
+
+    fun setAskDownloadLocation(enabled: Boolean) {
+        viewModelScope.launch { preferencesRepository.setAskDownloadLocation(enabled) }
+    }
+
+    fun setMaxConcurrentDownloads(count: Int) {
+        viewModelScope.launch { preferencesRepository.setMaxConcurrentDownloads(count) }
+    }
+
+    fun setDownloadSpeedLimit(bytesPerSecond: Long) {
+        viewModelScope.launch { preferencesRepository.setDownloadSpeedLimit(bytesPerSecond) }
+    }
+
+    fun setResumeDownloadsOnStart(enabled: Boolean) {
+        viewModelScope.launch { preferencesRepository.setResumeDownloadsOnStart(enabled) }
+    }
 
     val accessibility: StateFlow<AccessibilitySettings> =
         preferencesRepository.accessibility.stateIn(

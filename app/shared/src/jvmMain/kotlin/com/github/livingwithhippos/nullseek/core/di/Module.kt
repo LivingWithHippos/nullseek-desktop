@@ -34,7 +34,10 @@ import com.github.livingwithhippos.nullseek.core.domain.DebridServiceProvider
 import com.github.livingwithhippos.nullseek.core.domain.ProviderKind
 import com.github.livingwithhippos.nullseek.core.domain.realdebrid.RealDebridService
 import com.github.livingwithhippos.nullseek.core.domain.torbox.TorboxService
+import com.github.livingwithhippos.nullseek.core.data.database.dao.DownloadDao
+import com.github.livingwithhippos.nullseek.core.data.download.DownloadManager
 import com.github.livingwithhippos.nullseek.core.utils.NetworkMonitor
+import com.github.livingwithhippos.nullseek.ui.downloads.DownloadsViewModel
 import com.github.livingwithhippos.nullseek.data.remote.IndexerRemoteClient
 import com.github.livingwithhippos.nullseek.data.remote.KodiRemoteClient
 import com.github.livingwithhippos.nullseek.data.remote.VlcRemoteClient
@@ -148,6 +151,8 @@ private fun stremioAddonDao(db: NullDatabase): StremioAddonDao = db.stremioAddon
 
 private fun imdbFavouriteDao(db: NullDatabase): ImdbFavouriteDao = db.imdbFavourite()
 
+private fun downloadDao(db: NullDatabase): DownloadDao = db.download()
+
 private fun indexerRepository(dao: IndexerDao): IndexerRepository = IndexerRepositoryImpl(dao)
 
 private fun providerRepository(dao: NullProviderDao): NullProviderRepository = NullProviderRepositoryImpl(dao)
@@ -202,6 +207,8 @@ private val storageModule =
 
         single { create(::imdbFavouriteDao) }
 
+        single { create(::downloadDao) }
+
         single { create(::stremioAddonRepository) }
 
         single { create(::backupRepository) }
@@ -232,6 +239,13 @@ private fun repositoryModule(debug: Boolean = false) =
                 }.build()
         }
         single { NetworkMonitor() }
+        single {
+            DownloadManager(
+                dao = get(),
+                settings = get<PreferencesRepository>().downloadSettings,
+                reconnections = get<NetworkMonitor>().events,
+            )
+        }
         single { KodiRemoteClient(get()) }
         single { VlcRemoteClient(get()) }
         single { ExternalServicesRepository(get(), get(), get()) }
@@ -247,6 +261,7 @@ private fun repositoryModule(debug: Boolean = false) =
 private val viewModelModule =
     module {
         viewModel<NullRootViewModel>()
+        viewModel<DownloadsViewModel>()
         viewModel<ListsViewModel>()
         viewModel<NewDownloadViewModel>()
         viewModel<UserViewModel>()

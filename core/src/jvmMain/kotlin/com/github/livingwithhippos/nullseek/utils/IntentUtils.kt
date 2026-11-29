@@ -41,3 +41,6 @@ fun openWebPage(url: String) {
  * @return false when no app can open it
  */
 fun openSavedFile(file: File): Boolean = systemOpen(file.absolutePath)
+
+/** Opens the folder containing [file] in the file manager. */
+fun openContainingFolder(file: File): Boolean = file.absoluteFile.parentFile?.let { systemOpen(it.absolutePath) } ?: false

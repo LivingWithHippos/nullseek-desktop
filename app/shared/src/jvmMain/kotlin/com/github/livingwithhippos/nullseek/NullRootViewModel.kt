@@ -34,6 +34,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.delay
+import com.github.livingwithhippos.nullseek.core.data.download.DownloadManager
 import com.github.livingwithhippos.nullseek.core.utils.NetworkMonitor
 import com.github.livingwithhippos.nullseek.core.domain.DebridService
 import org.koin.core.annotation.KoinViewModel
@@ -54,6 +55,7 @@ class NullRootViewModel(
     val providerRepository: NullProviderRepository,
     private val preferencesRepository: PreferencesRepository,
     networkMonitor: NetworkMonitor,
+    private val downloadManager: DownloadManager,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(NullRootUiState(loading = true))
     val uiState: StateFlow<NullRootUiState> = _uiState
@@ -78,6 +80,17 @@ class NullRootViewModel(
             started = SharingStarted.WhileSubscribed(5000),
             initialValue = false,
         )
+
+    /** Queued or running downloads, for the navigation badge and the quit confirmation. */
+    val activeDownloads: StateFlow<Int> =
+        downloadManager.activeCount.stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.Eagerly,
+            initialValue = 0,
+        )
+
+    /** Stops transfers and saves their progress before the app exits. */
+    fun stopDownloads() = downloadManager.shutdown()
 
     val accessibility: StateFlow<AccessibilitySettings> =
         preferencesRepository.accessibility.stateIn(
@@ -107,6 +120,7 @@ class NullRootViewModel(
     private var retryAttempt = 0
 
     init {
+        downloadManager.start()
         // check if there's an active token and enable it
         loadActiveToken()
         // the network often works again a moment after the app starts or resumes, try again on any change

@@ -14,6 +14,9 @@ sealed interface Route {
     data object Search : Route
 
     @Serializable
+    data object Downloads : Route
+
+    @Serializable
     data object Settings : Route
 
     @Serializable

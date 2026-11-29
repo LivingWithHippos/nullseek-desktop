@@ -1,5 +1,6 @@
 package com.github.livingwithhippos.nullseek.ui.settings
 
+import com.github.livingwithhippos.nullseek.data.repository.DownloadSettings
 import com.github.livingwithhippos.nullseek.ui.utils.ResponsiveCardColumns
 import com.github.livingwithhippos.nullseek.data.repository.AccessibilitySettings
 
@@ -88,6 +89,7 @@ fun SettingsScreen(
     val themeColor by viewModel.themeColor.collectAsStateWithLifecycle()
     val useStandardFont by viewModel.useStandardFont.collectAsStateWithLifecycle()
     val accessibility by viewModel.accessibility.collectAsStateWithLifecycle()
+    val downloadSettings by viewModel.downloadSettings.collectAsStateWithLifecycle()
     val externalDisclaimerAccepted by viewModel.externalDisclaimerAccepted.collectAsStateWithLifecycle()
     val isBackupBusy by viewModel.isBackupBusy.collectAsStateWithLifecycle()
 
@@ -169,6 +171,12 @@ fun SettingsScreen(
             onUiZoomSelected = { viewModel.setUiZoom(it) },
             onHighContrastChanged = { viewModel.setHighContrast(it) },
             onReduceMotionChanged = { viewModel.setReduceMotion(it) },
+            downloadSettings = downloadSettings,
+            onDownloadDirectoryChanged = { viewModel.setDownloadDirectory(it) },
+            onAskDownloadLocationChanged = { viewModel.setAskDownloadLocation(it) },
+            onMaxConcurrentDownloadsSelected = { viewModel.setMaxConcurrentDownloads(it) },
+            onDownloadSpeedLimitSelected = { viewModel.setDownloadSpeedLimit(it) },
+            onResumeDownloadsOnStartChanged = { viewModel.setResumeDownloadsOnStart(it) },
             externalDisclaimerAccepted = externalDisclaimerAccepted,
             onAcceptExternalDisclaimer = { viewModel.acceptExternalDisclaimer() },
             isBackupBusy = isBackupBusy,
@@ -213,6 +221,12 @@ fun SettingsScreen(
     onUiZoomSelected: (Float) -> Unit = {},
     onHighContrastChanged: (Boolean) -> Unit = {},
     onReduceMotionChanged: (Boolean) -> Unit = {},
+    downloadSettings: DownloadSettings = DownloadSettings(),
+    onDownloadDirectoryChanged: (String?) -> Unit = {},
+    onAskDownloadLocationChanged: (Boolean) -> Unit = {},
+    onMaxConcurrentDownloadsSelected: (Int) -> Unit = {},
+    onDownloadSpeedLimitSelected: (Long) -> Unit = {},
+    onResumeDownloadsOnStartChanged: (Boolean) -> Unit = {},
     showDonations: Boolean = BuildConfig.DONATE_KOFI_URL.isNotEmpty(),
     externalDisclaimerAccepted: Boolean = false,
     onAcceptExternalDisclaimer: () -> Unit = {},
@@ -318,6 +332,16 @@ fun SettingsScreen(
                     onUiZoomSelected = onUiZoomSelected,
                     onHighContrastChanged = onHighContrastChanged,
                     onReduceMotionChanged = onReduceMotionChanged,
+                )
+            }
+            item {
+                DownloadSettingsCard(
+                    settings = downloadSettings,
+                    onDirectoryChanged = onDownloadDirectoryChanged,
+                    onAskLocationChanged = onAskDownloadLocationChanged,
+                    onMaxConcurrentSelected = onMaxConcurrentDownloadsSelected,
+                    onSpeedLimitSelected = onDownloadSpeedLimitSelected,
+                    onResumeOnStartChanged = onResumeDownloadsOnStartChanged,
                 )
             }
             item { DownloadFormatSettingsCard(mode = downloadZipMode, onModeSelected = onDownloadZipModeSelected) }

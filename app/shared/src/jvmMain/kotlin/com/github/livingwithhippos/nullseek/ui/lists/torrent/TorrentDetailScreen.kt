@@ -748,6 +748,7 @@ private fun TorrentDownloadLinkCard(
             DownloadLinkActions(
                 url = result.url,
                 title = displayTitle,
+                downloadFileName = displayTitle.takeUnless { result.isZipped },
                 streamingPageUrl = result.streamingPageUrl,
                 defaultPlayer = defaultPlayer,
                 onPlay = onPlay,

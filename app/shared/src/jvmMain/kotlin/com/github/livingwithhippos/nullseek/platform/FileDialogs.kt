@@ -30,3 +30,20 @@ fun pickSaveFile(
     val name = dialog.file ?: return null
     return File(dialog.directory, name)
 }
+
+/**
+ * Folder chooser, returns the chosen folder or null if cancelled.
+ * Swing's chooser, since AWT FileDialog can't pick folders on Linux and Windows.
+ */
+fun pickDirectory(
+    title: String,
+    initial: File? = null,
+): File? {
+    val chooser =
+        javax.swing.JFileChooser(initial?.takeIf { it.isDirectory }).apply {
+            dialogTitle = title
+            fileSelectionMode = javax.swing.JFileChooser.DIRECTORIES_ONLY
+            isAcceptAllFileFilterUsed = false
+        }
+    return if (chooser.showOpenDialog(null) == javax.swing.JFileChooser.APPROVE_OPTION) chooser.selectedFile else null
+}

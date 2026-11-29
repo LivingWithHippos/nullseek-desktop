@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -97,6 +98,11 @@ class PreferencesRepository(
     private val themeColorKey = stringPreferencesKey("theme_color")
     private val useStandardFontKey = booleanPreferencesKey("use_standard_font")
     private val textScaleKey = floatPreferencesKey("text_scale")
+    private val downloadDirectoryKey = stringPreferencesKey("download_directory")
+    private val maxConcurrentDownloadsKey = intPreferencesKey("max_concurrent_downloads")
+    private val downloadSpeedLimitKey = longPreferencesKey("download_speed_limit")
+    private val resumeDownloadsOnStartKey = booleanPreferencesKey("resume_downloads_on_start")
+    private val askDownloadLocationKey = booleanPreferencesKey("ask_download_location")
     private val uiZoomKey = floatPreferencesKey("ui_zoom")
     private val highContrastKey = booleanPreferencesKey("high_contrast")
     private val reduceMotionKey = booleanPreferencesKey("reduce_motion")
@@ -192,6 +198,42 @@ class PreferencesRepository(
                 reduceMotion = preferences[reduceMotionKey] ?: false,
             )
         }
+
+    val downloadSettings: Flow<DownloadSettings> =
+        dataStore.data.map { preferences ->
+            DownloadSettings(
+                directory = preferences[downloadDirectoryKey]?.takeIf { it.isNotBlank() },
+                maxConcurrent = (preferences[maxConcurrentDownloadsKey] ?: DEFAULT_CONCURRENT_DOWNLOADS)
+                    .coerceIn(1, MAX_CONCURRENT_DOWNLOADS),
+                speedLimit = (preferences[downloadSpeedLimitKey] ?: 0L).coerceAtLeast(0L),
+                resumeOnStart = preferences[resumeDownloadsOnStartKey] ?: true,
+                askLocation = preferences[askDownloadLocationKey] ?: false,
+            )
+        }
+
+    /** null resets to the system Downloads folder. */
+    suspend fun setDownloadDirectory(path: String?) {
+        dataStore.edit {
+            if (path.isNullOrBlank()) it.remove(downloadDirectoryKey) else it[downloadDirectoryKey] = path
+        }
+    }
+
+    suspend fun setMaxConcurrentDownloads(count: Int) {
+        dataStore.edit { it[maxConcurrentDownloadsKey] = count.coerceIn(1, MAX_CONCURRENT_DOWNLOADS) }
+    }
+
+    /** Bytes per second, 0 for unlimited. */
+    suspend fun setDownloadSpeedLimit(bytesPerSecond: Long) {
+        dataStore.edit { it[downloadSpeedLimitKey] = bytesPerSecond.coerceAtLeast(0L) }
+    }
+
+    suspend fun setResumeDownloadsOnStart(enabled: Boolean) {
+        dataStore.edit { it[resumeDownloadsOnStartKey] = enabled }
+    }
+
+    suspend fun setAskDownloadLocation(enabled: Boolean) {
+        dataStore.edit { it[askDownloadLocationKey] = enabled }
+    }
 
     suspend fun setTextScale(scale: Float) {
         dataStore.edit { it[textScaleKey] = TEXT_SCALE_STEPS.snap(scale) }

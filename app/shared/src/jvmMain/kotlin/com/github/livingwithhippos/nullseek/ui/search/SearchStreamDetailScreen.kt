@@ -1,5 +1,6 @@
 package com.github.livingwithhippos.nullseek.ui.search
 
+import com.github.livingwithhippos.nullseek.ui.utils.DownloadButton
 import com.github.livingwithhippos.nullseek.platform.showToast
 
 import com.github.livingwithhippos.nullseek.platform.BackHandler
@@ -233,6 +234,12 @@ fun SearchStreamDetailScreen(
                                     }
                                 }
 
+                                DownloadButton(
+                                    url = streamUrl,
+                                    fileName = effectiveFileName,
+                                    primary = !isMedia,
+                                )
+
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -251,7 +258,7 @@ fun SearchStreamDetailScreen(
                                             Text(text = stringResource(Res.string.action_open_link))
                                         }
                                     } else {
-                                        Button(
+                                        FilledTonalButton(
                                             onClick = { openWebPage(streamUrl) },
                                             modifier = Modifier.weight(1f),
                                         ) {

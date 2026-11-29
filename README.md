@@ -97,3 +97,6 @@ Signing apt, dnf or pacman repository metadata is not covered: these are standal
 - No Share or Open with buttons: links can be copied or opened in the browser (or played on Kodi/VLC).
 - Playlists and exported `.torrent` files are saved in the Downloads folder.
 - Online status is checked every 10 seconds with a socket connection.
+- Built-in download manager (Downloads tab): generated links can be downloaded by the app itself, using one resumable HTTP connection per file.
+  "Download" saves to the default folder set in Settings → Downloads, and "Download to…" picks the folder and name for a single link.
+  Unfinished downloads keep a `<name>.part` file next to the final one. On the next start they resume, or stay paused if "Resume downloads on startup" is off.

@@ -1,0 +1,349 @@
+package com.github.livingwithhippos.nullseek.ui.downloads
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.DeleteSweep
+import androidx.compose.material.icons.filled.DriveFileMove
+import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.OpenInNew
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.github.livingwithhippos.nullseek.core.data.database.model.DownloadStatus
+import com.github.livingwithhippos.nullseek.core.data.download.DownloadItem
+import com.github.livingwithhippos.nullseek.platform.pickSaveFile
+import com.github.livingwithhippos.nullseek.platform.showToast
+import com.github.livingwithhippos.nullseek.resources.*
+import com.github.livingwithhippos.nullseek.utils.openContainingFolder
+import com.github.livingwithhippos.nullseek.utils.openSavedFile
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.viewmodel.koinViewModel
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DownloadsScreen(
+    modifier: Modifier = Modifier,
+    viewModel: DownloadsViewModel = koinViewModel(),
+) {
+    val downloads by viewModel.downloads.collectAsStateWithLifecycle()
+    val active = downloads.filter { it.status == DownloadStatus.RUNNING }
+    val waiting = downloads.filter { it.status == DownloadStatus.QUEUED || it.status == DownloadStatus.PAUSED }
+    val finished = downloads.filter { it.status.isFinished }.sortedByDescending { it.entity.completedAt ?: it.entity.createdAt }
+    val saveAsTitle = stringResource(Res.string.download_save_as)
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(Res.string.downloads)) },
+                actions = {
+                    if (active.isNotEmpty() || waiting.any { it.status == DownloadStatus.QUEUED }) {
+                        TextButton(onClick = viewModel::pauseAll) {
+                            Icon(Icons.Default.Pause, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.size(4.dp))
+                            Text(stringResource(Res.string.downloads_pause_all))
+                        }
+                    }
+                    if (waiting.any { it.status == DownloadStatus.PAUSED }) {
+                        TextButton(onClick = viewModel::resumeAll) {
+                            Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.size(4.dp))
+                            Text(stringResource(Res.string.downloads_resume_all))
+                        }
+                    }
+                    if (finished.isNotEmpty()) {
+                        TextButton(onClick = viewModel::clearFinished) {
+                            Icon(Icons.Default.DeleteSweep, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.size(4.dp))
+                            Text(stringResource(Res.string.downloads_clear_finished))
+                        }
+                    }
+                },
+            )
+        },
+        modifier = modifier.fillMaxSize(),
+    ) { innerPadding ->
+        if (downloads.isEmpty()) {
+            EmptyDownloads(Modifier.padding(innerPadding))
+            return@Scaffold
+        }
+        Box(
+            modifier = Modifier.fillMaxSize().padding(innerPadding),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+            LazyColumn(
+                modifier = Modifier.widthIn(max = 1100.dp).fillMaxWidth(),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                section(Res.string.downloads_section_active, active, viewModel, saveAsTitle)
+                section(Res.string.downloads_section_waiting, waiting, viewModel, saveAsTitle)
+                section(Res.string.downloads_section_finished, finished, viewModel, saveAsTitle)
+            }
+        }
+    }
+}
+
+private fun androidx.compose.foundation.lazy.LazyListScope.section(
+    title: StringResource,
+    items: List<DownloadItem>,
+    viewModel: DownloadsViewModel,
+    saveAsTitle: String,
+) {
+    if (items.isEmpty()) return
+    item(key = "header-${title.key}") {
+        Text(
+            text = stringResource(title),
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(top = 8.dp, bottom = 4.dp),
+        )
+    }
+    items(items, key = { it.id }) { item ->
+        DownloadRow(
+            item = item,
+            onPause = { viewModel.pause(item.id) },
+            onResume = { viewModel.resume(item.id) },
+            onRetry = { viewModel.retry(item.id) },
+            onCancel = { viewModel.cancel(item.id) },
+            onRemove = { deleteFile -> viewModel.remove(item.id, deleteFile) },
+            onChangeDestination = {
+                pickSaveFile(saveAsTitle, item.entity.fileName)?.let { viewModel.changeDestination(item.id, it) }
+            },
+        )
+    }
+}
+
+@Composable
+private fun EmptyDownloads(modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier.fillMaxSize().padding(32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Icon(
+            Icons.Default.Download,
+            contentDescription = null,
+            modifier = Modifier.size(48.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(12.dp))
+        Text(stringResource(Res.string.downloads_empty_title), style = MaterialTheme.typography.titleMedium)
+        Spacer(Modifier.height(4.dp))
+        Text(
+            stringResource(Res.string.downloads_empty_summary),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+@Composable
+private fun DownloadRow(
+    item: DownloadItem,
+    onPause: () -> Unit,
+    onResume: () -> Unit,
+    onRetry: () -> Unit,
+    onCancel: () -> Unit,
+    onRemove: (deleteFile: Boolean) -> Unit,
+    onChangeDestination: () -> Unit,
+) {
+    val status = item.status
+    val missingText = stringResource(Res.string.download_file_missing)
+    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = item.entity.fileName,
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = item.entity.directory,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                when (status) {
+                    DownloadStatus.RUNNING, DownloadStatus.QUEUED ->
+                        RowAction(Icons.Default.Pause, Res.string.download_pause, onPause)
+                    DownloadStatus.PAUSED ->
+                        RowAction(Icons.Default.PlayArrow, Res.string.download_resume, onResume)
+                    DownloadStatus.FAILED, DownloadStatus.CANCELLED ->
+                        RowAction(Icons.Default.Refresh, Res.string.retry, onRetry)
+                    DownloadStatus.COMPLETED -> {
+                        RowAction(Icons.Default.OpenInNew, Res.string.download_open_file) {
+                            if (!item.file.exists() || !openSavedFile(item.file)) showToast(missingText)
+                        }
+                        RowAction(Icons.Default.Folder, Res.string.download_open_folder) {
+                            if (!openContainingFolder(item.file)) showToast(missingText)
+                        }
+                    }
+                }
+                if (!status.isFinished) {
+                    RowAction(Icons.Default.Close, Res.string.download_cancel, onCancel)
+                }
+                OverflowMenu(item, onRemove, onChangeDestination)
+            }
+
+            if (!status.isFinished || status == DownloadStatus.FAILED) {
+                val progress = item.progress
+                if (status == DownloadStatus.RUNNING && progress == null) {
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                } else if (status != DownloadStatus.FAILED || item.downloadedBytes > 0) {
+                    LinearProgressIndicator(progress = { progress ?: 0f }, modifier = Modifier.fillMaxWidth())
+                }
+            }
+            Text(
+                text = detailLine(item),
+                style = MaterialTheme.typography.bodySmall,
+                color =
+                    if (status == DownloadStatus.FAILED) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun detailLine(item: DownloadItem): String {
+    val parts = mutableListOf<String>()
+    val status = item.status
+    val statusText =
+        when {
+            item.live?.retrying == true -> stringResource(Res.string.download_status_retrying)
+            status == DownloadStatus.FAILED -> item.entity.error ?: stringResource(Res.string.download_status_failed)
+            else -> stringResource(status.label())
+        }
+    parts += statusText
+    val total = item.totalBytes
+    if (status == DownloadStatus.COMPLETED) {
+        total?.let { parts += formatBytes(it) }
+    } else if (item.downloadedBytes > 0 || total != null) {
+        parts +=
+            if (total != null) {
+                stringResource(Res.string.download_progress, formatBytes(item.downloadedBytes), formatBytes(total))
+            } else {
+                formatBytes(item.downloadedBytes)
+            }
+    }
+    if (status == DownloadStatus.RUNNING && item.bytesPerSecond > 0) {
+        parts += stringResource(Res.string.download_speed_value, formatBytes(item.bytesPerSecond))
+        item.etaSeconds?.let { parts += stringResource(Res.string.download_eta, formatEta(it)) }
+    }
+    return parts.joinToString(" • ")
+}
+
+private fun DownloadStatus.label(): StringResource =
+    when (this) {
+        DownloadStatus.QUEUED -> Res.string.download_status_queued
+        DownloadStatus.RUNNING -> Res.string.download_status_running
+        DownloadStatus.PAUSED -> Res.string.download_status_paused
+        DownloadStatus.COMPLETED -> Res.string.download_status_completed
+        DownloadStatus.FAILED -> Res.string.download_status_failed
+        DownloadStatus.CANCELLED -> Res.string.download_status_cancelled
+    }
+
+@Composable
+private fun RowAction(
+    icon: ImageVector,
+    label: StringResource,
+    onClick: () -> Unit,
+) {
+    IconButton(onClick = onClick) {
+        Icon(icon, contentDescription = stringResource(label))
+    }
+}
+
+@Composable
+private fun OverflowMenu(
+    item: DownloadItem,
+    onRemove: (deleteFile: Boolean) -> Unit,
+    onChangeDestination: () -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { expanded = true }) {
+            Icon(Icons.Default.MoreVert, contentDescription = stringResource(Res.string.download_more_options))
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            if (item.canChangeDestination) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(Res.string.download_change_destination)) },
+                    leadingIcon = { Icon(Icons.Default.DriveFileMove, contentDescription = null) },
+                    onClick = {
+                        expanded = false
+                        onChangeDestination()
+                    },
+                )
+            }
+            DropdownMenuItem(
+                text = { Text(stringResource(Res.string.download_remove)) },
+                leadingIcon = { Icon(Icons.Default.Close, contentDescription = null) },
+                onClick = {
+                    expanded = false
+                    onRemove(false)
+                },
+            )
+            if (item.status == DownloadStatus.COMPLETED) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(Res.string.download_remove_and_delete)) },
+                    leadingIcon = { Icon(Icons.Default.Delete, contentDescription = null) },
+                    onClick = {
+                        expanded = false
+                        onRemove(true)
+                    },
+                )
+            }
+        }
+    }
+}

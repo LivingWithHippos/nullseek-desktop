@@ -157,7 +157,7 @@ private fun ScaleSetting(
 }
 
 @Composable
-private fun SwitchRow(
+internal fun SwitchRow(
     title: StringResource,
     summary: StringResource,
     checked: Boolean,
