@@ -1,0 +1,15 @@
+package com.github.livingwithhippos.nullseek.core.data
+
+
+data class ScrapedItem(
+    val name: String,
+    val link: String?,
+    val seeders: String? = null,
+    val leechers: String? = null,
+    val size: String? = null,
+    val addedDate: String? = null,
+    val parsedSize: Double? = null,
+    val magnets: List<String>,
+    val torrents: List<String>,
+    val hosting: List<String>,
+)

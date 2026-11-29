@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=NullSeek
+GenericName=Debrid download manager
+Comment=Search and manage debrid downloads
+Exec=nullseek
+Icon=nullseek
+Terminal=false
+Categories=Network;FileTransfer;
+Keywords=torrent;usenet;debrid;torbox;real-debrid;stremio;
+StartupWMClass=nullseek

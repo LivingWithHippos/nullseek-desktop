@@ -1,2 +1,99 @@
-# nullseek-desktop
-Desktop app to interact with Torbox/Real-Debrid/Stremio
+# NullSeek Desktop
+
+Desktop (JVM) version of [NullSeek](https://github.com/LivingWithHippos/nullseek), built with Compose Multiplatform.
+English only for now. The code was ported from the nullseek Android app, but has no Android dependencies.
+
+## Modules
+
+- [`core`](./core/src/jvmMain/kotlin): data layer: Room database, DataStore settings, Torbox / Real-Debrid services, Jackett / Prowlarr / Stremio / Kodi / VLC clients.
+  It also holds the strings and icons in [`composeResources`](./core/src/commonMain/composeResources), exposed as `com.github.livingwithhippos.nullseek.resources.Res`.
+- [`app/shared`](./app/shared/src/jvmMain/kotlin): ViewModels, Koin wiring (`core/di/Module.kt`), and the Compose UI.
+  Desktop replacements for Android APIs are in `platform/`: `BackHandler` (Escape and mouse back), `showToast`, file dialogs.
+- [`app/desktopApp`](./app/desktopApp/src/main/kotlin): `main()`, window setup, and packaging.
+
+Code lives in `jvmMain` rather than `commonMain` because it uses OkHttp, jsoup and `java.*` directly.
+
+## Data location
+
+| OS | Folder |
+|---|---|
+| Linux | `$XDG_DATA_HOME/nullseek` (defaults to `~/.local/share/nullseek`) |
+| Windows | `%APPDATA%\NullSeek` |
+| macOS | `~/Library/Application Support/NullSeek` |
+
+It holds `null.db` (providers, services, indexers, addons) and `settings.preferences_pb`.
+Backups made with the Android app can be restored from Settings.
+
+## Running
+
+```bash
+./gradlew :app:desktopApp:run
+```
+
+- Hot reload: `./gradlew :app:desktopApp:hotRun --auto`
+- Log HTTP bodies: `./gradlew :app:desktopApp:run -Pdebug`
+- Tests: `./gradlew :core:jvmTest :app:shared:jvmTest`
+
+## Packaging
+
+The version is `nullseek.version` in [`gradle.properties`](./gradle.properties). It is also used for the About screen.
+
+`./gradlew :app:desktopApp:createDistributable` builds a self-contained folder (launcher, jars and a trimmed Java runtime) in `app/desktopApp/build/compose/binaries/main/app/NullSeek`.
+The scripts in [`packaging/`](./packaging) put that folder into Linux packages:
+
+| Format | Built with | File |
+|---|---|---|
+| deb | `dpkg-deb` in a `debian:13-slim` container | `nullseek_<version>-1_amd64.deb` |
+| rpm | `rpmbuild` in a `fedora:43` container (cached as `nullseek-rpmbuild:43`) | `nullseek-<version>-1.x86_64.rpm` |
+| Arch | host `makepkg` | `nullseek-<version>-1-x86_64.pkg.tar.zst` |
+| AppImage | host `appimagetool` ([AUR `appimagetool-bin`](https://aur.archlinux.org/packages/appimagetool-bin)) | `NullSeek-<version>-x86_64.AppImage` |
+
+Each package installs the app in `/opt/nullseek`, links `/usr/bin/nullseek`, and adds the desktop entry, icons, AppStream metadata and license.
+Output goes to `build/packages/<version>/`.
+
+```bash
+packaging/build-all.sh                     # all four formats, runs createDistributable first
+packaging/build-all.sh deb appimage        # only some formats
+./gradlew :app:desktopApp:packageLinux     # same, from Gradle (-Pformats=deb,rpm -Psign)
+```
+
+### Signing
+
+Signing needs the key passed explicitly in `SIGNING_KEY`. The scripts never pick a default key.
+
+```bash
+SIGNING_KEY=<fingerprint> packaging/build-all.sh --sign
+SIGNING_KEY=<fingerprint> packaging/sign.sh   # sign packages that are already built
+```
+
+| File | Signature |
+|---|---|
+| every package | armored detached signature `<file>.asc` |
+| `.rpm` | embedded rpm signature too, added by `rpmsign` in the Fedora container through the host gpg-agent (only the public key is copied in) |
+| `.pkg.tar.zst` | binary detached `<file>.sig` too, the format pacman expects |
+| `.AppImage` | embedded signature too (`appimagetool --sign`) |
+| `SHA256SUMS` | checksums of the packages, signed as `SHA256SUMS.asc` |
+
+gpg-agent asks for the passphrase with your usual pinentry. `sign.sh` checks every signature after writing it.
+
+Verifying:
+
+```bash
+gpg --verify SHA256SUMS.asc SHA256SUMS && sha256sum -c SHA256SUMS
+gpg --verify nullseek_0.1.0-1_amd64.deb.asc nullseek_0.1.0-1_amd64.deb
+rpm --import pubkey.asc && rpm -K nullseek-0.1.0-1.x86_64.rpm
+./NullSeek-0.1.0-x86_64.AppImage --appimage-signature
+```
+
+Signing apt, dnf or pacman repository metadata is not covered: these are standalone packages.
+
+### Icons
+
+`packaging/assets/icons` is generated from `core/.../drawable/logo.xml` by `packaging/tools/render-icons.sh` (needs `rsvg-convert`). Run it again only when the logo changes.
+
+## Differences from Android
+
+- No home screen widgets, billing, analytics, share targets or in-app language picker.
+- No Share or Open with buttons: links can be copied or opened in the browser (or played on Kodi/VLC).
+- Playlists and exported `.torrent` files are saved in the Downloads folder.
+- Online status is checked every 10 seconds with a socket connection.

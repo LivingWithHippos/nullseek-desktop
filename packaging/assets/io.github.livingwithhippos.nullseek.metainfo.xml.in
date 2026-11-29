@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.livingwithhippos.nullseek</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-only</project_license>
+  <name>NullSeek</name>
+  <summary>Search and manage debrid downloads</summary>
+  <developer id="io.github.livingwithhippos">
+    <name>LivingWithHippos</name>
+  </developer>
+  <description>
+    <p>
+      NullSeek manages Torbox and Real-Debrid accounts: add torrents, web and usenet downloads,
+      search Jackett, Prowlarr and Stremio addons, and send links to Kodi or VLC.
+    </p>
+  </description>
+  <launchable type="desktop-id">io.github.livingwithhippos.nullseek.desktop</launchable>
+  <url type="homepage">https://github.com/LivingWithHippos/nullseek</url>
+  <url type="bugtracker">https://github.com/LivingWithHippos/nullseek/issues</url>
+  <content_rating type="oars-1.1"/>
+  <provides>
+    <binary>nullseek</binary>
+  </provides>
+  <releases>
+    <release version="@VERSION@" date="@DATE@"/>
+  </releases>
+</component>
