@@ -1,5 +1,7 @@
 package com.github.livingwithhippos.nullseek
 
+import com.github.livingwithhippos.nullseek.core.data.network.DohConfig
+import kotlinx.coroutines.Dispatchers
 import com.github.livingwithhippos.nullseek.data.repository.AccessibilitySettings
 import com.github.livingwithhippos.nullseek.data.repository.UI_ZOOM_STEPS
 import com.github.livingwithhippos.nullseek.data.repository.nextStep
@@ -120,6 +122,10 @@ class NullRootViewModel(
     private var retryAttempt = 0
 
     init {
+        // the resolver of the whole JVM reads the DNS over HTTPS setting from here
+        viewModelScope.launch(Dispatchers.IO) {
+            preferencesRepository.dohSettings.collect { DohConfig.update(it) }
+        }
         downloadManager.start()
         // check if there's an active token and enable it
         loadActiveToken()

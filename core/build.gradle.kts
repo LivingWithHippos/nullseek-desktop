@@ -27,6 +27,7 @@ kotlin {
             api(project.dependencies.platform(libs.okhttp.bom))
             api(libs.okhttp)
             api(libs.okhttp.logging)
+            implementation(libs.okhttp.dnsoverhttps)
             api(libs.jsoup)
 
             api(libs.torbox.client)

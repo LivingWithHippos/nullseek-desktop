@@ -8,6 +8,8 @@ import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.github.livingwithhippos.nullseek.core.data.network.DohProvider
+import com.github.livingwithhippos.nullseek.core.data.network.DohSettings
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -84,6 +86,8 @@ class PreferencesRepository(
     private val searchAutoAddDownloadKey = booleanPreferencesKey("search_auto_add_download")
     private val searchCheckCacheKey = booleanPreferencesKey("search_check_cache")
     private val playlistSortByNameKey = booleanPreferencesKey("playlist_sort_by_name")
+    private val dohProviderKey = stringPreferencesKey("doh_provider")
+    private val dohCustomUrlKey = stringPreferencesKey("doh_custom_url")
     private val imdbDetailsExpandedKey = booleanPreferencesKey("imdb_details_expanded")
     private val filterFilesFullPathKey = booleanPreferencesKey("filter_files_full_path")
 
@@ -151,6 +155,17 @@ class PreferencesRepository(
     // off by default: playlists keep the order of the unlocked files
     val playlistSortByName: Flow<Boolean> =
         dataStore.data.map { preferences -> preferences[playlistSortByNameKey] ?: false }
+
+    // off by default: the system DNS is used
+    val dohSettings: Flow<DohSettings> =
+        dataStore.data.map { preferences ->
+            DohSettings(
+                provider =
+                    preferences[dohProviderKey]?.let { name -> DohProvider.entries.firstOrNull { it.name == name } }
+                        ?: DohProvider.OFF,
+                customUrl = preferences[dohCustomUrlKey] ?: "",
+            )
+        }
 
     // the IMDb details card in the Stremio search starts collapsed unless enabled
     val imdbDetailsExpanded: Flow<Boolean> =
@@ -374,6 +389,13 @@ class PreferencesRepository(
 
     suspend fun setPlaylistSortByName(enabled: Boolean) {
         dataStore.edit { preferences -> preferences[playlistSortByNameKey] = enabled }
+    }
+
+    suspend fun setDohSettings(settings: DohSettings) {
+        dataStore.edit { preferences ->
+            preferences[dohProviderKey] = settings.provider.name
+            preferences[dohCustomUrlKey] = settings.customUrl.trim()
+        }
     }
 
     suspend fun setImdbDetailsExpanded(enabled: Boolean) {

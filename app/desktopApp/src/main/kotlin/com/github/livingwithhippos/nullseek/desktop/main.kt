@@ -1,5 +1,6 @@
 package com.github.livingwithhippos.nullseek.desktop
 
+import com.github.livingwithhippos.nullseek.core.data.network.DohConfig
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -48,6 +49,8 @@ private fun setLinuxWmClass() {
 
 @OptIn(ExperimentalComposeUiApi::class)
 fun main() {
+    // name lookups wait for the DNS over HTTPS setting, read when the app starts
+    DohConfig.expectSettings()
     setLinuxWmClass()
     application {
         val windowState = rememberWindowState(size = DpSize(1280.dp, 820.dp))

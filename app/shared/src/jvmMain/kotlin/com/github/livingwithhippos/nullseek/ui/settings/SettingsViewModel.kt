@@ -131,6 +131,13 @@ class SettingsViewModel(
             initialValue = false,
         )
 
+    val dohSettings: StateFlow<DohSettings> =
+        preferencesRepository.dohSettings.stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = DohSettings(),
+        )
+
     val filterFilesFullPath: StateFlow<Boolean> =
         preferencesRepository.filterFilesFullPath.stateIn(
             scope = viewModelScope,
@@ -186,6 +193,10 @@ class SettingsViewModel(
 
     fun setPlaylistSortByName(enabled: Boolean) {
         viewModelScope.launch { preferencesRepository.setPlaylistSortByName(enabled) }
+    }
+
+    fun setDohSettings(settings: DohSettings) {
+        viewModelScope.launch { preferencesRepository.setDohSettings(settings) }
     }
 
     fun setFilterFilesFullPath(enabled: Boolean) {

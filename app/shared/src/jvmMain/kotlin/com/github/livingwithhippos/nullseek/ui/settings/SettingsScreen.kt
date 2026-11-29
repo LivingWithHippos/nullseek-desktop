@@ -1,5 +1,6 @@
 package com.github.livingwithhippos.nullseek.ui.settings
 
+import com.github.livingwithhippos.nullseek.core.data.network.DohSettings
 import org.jetbrains.compose.resources.StringResource
 import com.github.livingwithhippos.nullseek.data.repository.DownloadSettings
 import com.github.livingwithhippos.nullseek.ui.utils.ResponsiveCardColumns
@@ -85,6 +86,7 @@ fun SettingsScreen(
     val searchAutoAddDownload by viewModel.searchAutoAddDownload.collectAsStateWithLifecycle()
     val searchCheckCache by viewModel.searchCheckCache.collectAsStateWithLifecycle()
     val playlistSortByName by viewModel.playlistSortByName.collectAsStateWithLifecycle()
+    val dohSettings by viewModel.dohSettings.collectAsStateWithLifecycle()
     val imdbDetailsExpanded by viewModel.imdbDetailsExpanded.collectAsStateWithLifecycle()
     val filterFilesFullPath by viewModel.filterFilesFullPath.collectAsStateWithLifecycle()
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
@@ -158,6 +160,7 @@ fun SettingsScreen(
             onSearchCheckCacheChanged = { viewModel.setSearchCheckCache(it) },
             playlistSortByName = playlistSortByName,
             onPlaylistSortByNameChanged = { viewModel.setPlaylistSortByName(it) },
+            dohSettings = dohSettings,
             imdbDetailsExpanded = imdbDetailsExpanded,
             onImdbDetailsExpandedChanged = { viewModel.setImdbDetailsExpanded(it) },
             filterFilesFullPath = filterFilesFullPath,
@@ -208,6 +211,8 @@ fun SettingsScreen(
     onSearchCheckCacheChanged: (Boolean) -> Unit = {},
     playlistSortByName: Boolean = false,
     onPlaylistSortByNameChanged: (Boolean) -> Unit = {},
+    dohSettings: DohSettings = DohSettings(),
+    onDohSettingsChanged: (DohSettings) -> Unit = {},
     imdbDetailsExpanded: Boolean = false,
     onImdbDetailsExpandedChanged: (Boolean) -> Unit = {},
     filterFilesFullPath: Boolean = false,
@@ -318,6 +323,8 @@ fun SettingsScreen(
                     },
                 )
             }
+            fullWidth { SettingsSectionHeader(Res.string.settings_category_network) }
+            item { DnsSettingsCard(settings = dohSettings, onSettingsChanged = onDohSettingsChanged) }
             fullWidth { SettingsSectionHeader(Res.string.settings_category_appearance) }
             item {
                 ThemeSettingsCard(
