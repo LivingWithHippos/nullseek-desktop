@@ -14,6 +14,15 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Sort
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.github.livingwithhippos.nullseek.data.repository.DownloadSort
+import com.github.livingwithhippos.nullseek.data.repository.DownloadSortOption
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DeleteSweep
@@ -68,9 +77,13 @@ fun DownloadsScreen(
     viewModel: DownloadsViewModel = koinViewModel(),
 ) {
     val downloads by viewModel.downloads.collectAsStateWithLifecycle()
+    val sort by viewModel.sort.collectAsStateWithLifecycle()
+    var query by rememberSaveable { mutableStateOf("") }
+    // the toolbar actions work on every download, the sections show the filtered and sorted ones
     val active = downloads.filter { it.status == DownloadStatus.RUNNING }
     val waiting = downloads.filter { it.status == DownloadStatus.QUEUED || it.status == DownloadStatus.PAUSED }
-    val finished = downloads.filter { it.status.isFinished }.sortedByDescending { it.entity.completedAt ?: it.entity.createdAt }
+    val finished = downloads.filter { it.status.isFinished }
+    val shown = remember(downloads, query, sort) { sortDownloads(filterDownloads(downloads, query), sort) }
     val saveAsTitle = stringResource(Res.string.download_save_as)
 
     Scaffold(
@@ -117,9 +130,34 @@ fun DownloadsScreen(
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                section(Res.string.downloads_section_active, active, viewModel, saveAsTitle)
-                section(Res.string.downloads_section_waiting, waiting, viewModel, saveAsTitle)
-                section(Res.string.downloads_section_finished, finished, viewModel, saveAsTitle)
+                item(key = "controls") {
+                    DownloadControls(
+                        query = query,
+                        onQueryChange = { query = it },
+                        sort = sort,
+                        onSortOption = viewModel::setSortOption,
+                        onAscending = viewModel::setSortAscending,
+                    )
+                }
+                if (shown.isEmpty()) {
+                    item(key = "no-match") {
+                        Text(
+                            text = stringResource(Res.string.downloads_no_match, query.trim()),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
+                            textAlign = TextAlign.Center,
+                        )
+                    }
+                }
+                section(Res.string.downloads_section_active, shown.filter { it.status == DownloadStatus.RUNNING }, viewModel, saveAsTitle)
+                section(
+                    Res.string.downloads_section_waiting,
+                    shown.filter { it.status == DownloadStatus.QUEUED || it.status == DownloadStatus.PAUSED },
+                    viewModel,
+                    saveAsTitle,
+                )
+                section(Res.string.downloads_section_finished, shown.filter { it.status.isFinished }, viewModel, saveAsTitle)
             }
         }
     }
@@ -213,6 +251,13 @@ private fun DownloadRow(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
+                    Text(
+                        text = datesLine(item),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
                 when (status) {
                     DownloadStatus.RUNNING, DownloadStatus.QUEUED ->
@@ -253,6 +298,102 @@ private fun DownloadRow(
         }
     }
 }
+
+@Composable
+private fun datesLine(item: DownloadItem): String {
+    val added = stringResource(Res.string.download_added_on, formatTimestamp(item.entity.createdAt))
+    val completed = item.entity.completedAt?.takeIf { item.status == DownloadStatus.COMPLETED }
+    return if (completed == null) {
+        added
+    } else {
+        added + " • " + stringResource(Res.string.download_completed_on, formatTimestamp(completed))
+    }
+}
+
+/** The filter field and the sort menu above the list. */
+@Composable
+private fun DownloadControls(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    sort: DownloadSort,
+    onSortOption: (DownloadSortOption) -> Unit,
+    onAscending: (Boolean) -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        OutlinedTextField(
+            value = query,
+            onValueChange = onQueryChange,
+            placeholder = { Text(stringResource(Res.string.downloads_filter_hint)) },
+            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+            trailingIcon =
+                if (query.isNotEmpty()) {
+                    {
+                        IconButton(onClick = { onQueryChange("") }) {
+                            Icon(Icons.Default.Close, contentDescription = stringResource(Res.string.clear_search))
+                        }
+                    }
+                } else {
+                    null
+                },
+            singleLine = true,
+            modifier = Modifier.weight(1f),
+        )
+        SortMenu(sort, onSortOption, onAscending)
+    }
+}
+
+@Composable
+private fun SortMenu(
+    sort: DownloadSort,
+    onSortOption: (DownloadSortOption) -> Unit,
+    onAscending: (Boolean) -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        TextButton(onClick = { expanded = true }) {
+            Icon(Icons.AutoMirrored.Filled.Sort, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.size(6.dp))
+            Text(stringResource(Res.string.downloads_sort_label, stringResource(sort.option.label())))
+            Icon(Icons.Default.ArrowDropDown, contentDescription = null)
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            DownloadSortOption.entries.forEach { option ->
+                DropdownMenuItem(
+                    text = { Text(stringResource(option.label())) },
+                    leadingIcon = { RadioButton(selected = sort.option == option, onClick = null) },
+                    onClick = {
+                        expanded = false
+                        onSortOption(option)
+                    },
+                )
+            }
+            HorizontalDivider()
+            listOf(true to Res.string.search_order_ascending, false to Res.string.search_order_descending).forEach { (ascending, label) ->
+                DropdownMenuItem(
+                    text = { Text(stringResource(label)) },
+                    leadingIcon = { RadioButton(selected = sort.ascending == ascending, onClick = null) },
+                    onClick = {
+                        expanded = false
+                        onAscending(ascending)
+                    },
+                )
+            }
+        }
+    }
+}
+
+private fun DownloadSortOption.label(): StringResource =
+    when (this) {
+        DownloadSortOption.ADDED -> Res.string.downloads_sort_added
+        DownloadSortOption.COMPLETED -> Res.string.downloads_sort_completed
+        DownloadSortOption.NAME -> Res.string.search_sort_name
+        DownloadSortOption.SIZE -> Res.string.search_sort_size
+        DownloadSortOption.PROGRESS -> Res.string.downloads_sort_progress
+    }
 
 @Composable
 private fun detailLine(item: DownloadItem): String {

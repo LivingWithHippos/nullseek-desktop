@@ -1,5 +1,6 @@
 package com.github.livingwithhippos.nullseek.ui.lists.torrent
 
+import com.github.livingwithhippos.nullseek.ui.utils.DETAIL_CONTENT_MAX_WIDTH
 import com.github.livingwithhippos.nullseek.platform.text
 
 import com.github.livingwithhippos.nullseek.utils.FileTypeCategory
@@ -292,7 +293,7 @@ private fun TorrentDetailScreen(
     ) {
         Column(
             modifier = Modifier
-                .widthIn(max = 600.dp)
+                .widthIn(max = DETAIL_CONTENT_MAX_WIDTH)
                 .fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,

@@ -1,5 +1,6 @@
 package com.github.livingwithhippos.nullseek.ui.lists.usenet
 
+import com.github.livingwithhippos.nullseek.ui.utils.DETAIL_CONTENT_MAX_WIDTH
 import com.github.livingwithhippos.nullseek.ui.utils.DownloadButton
 import com.github.livingwithhippos.nullseek.platform.text
 
@@ -254,7 +255,7 @@ private fun UsenetDetailScreen(
         Column(
             modifier =
                 Modifier
-                    .widthIn(max = 600.dp)
+                    .widthIn(max = DETAIL_CONTENT_MAX_WIDTH)
                     .fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,

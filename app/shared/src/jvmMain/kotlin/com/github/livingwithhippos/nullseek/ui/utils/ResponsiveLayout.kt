@@ -13,6 +13,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
+/** Width cap of the single column in the torrent, web and usenet detail screens. */
+val DETAIL_CONTENT_MAX_WIDTH = 1100.dp
+
 /** Collects the cards of a [ResponsiveCardColumns]. */
 class ResponsiveScope {
     internal class Entry(

@@ -22,3 +22,11 @@ fun formatEta(seconds: Long): String =
         seconds < 3600 -> String.format(Locale.ROOT, "%dm %02ds", seconds / 60, seconds % 60)
         else -> String.format(Locale.ROOT, "%dh %02dm", seconds / 3600, (seconds % 3600) / 60)
     }
+
+/** Localized date and time, e.g. "29 Nov 2026, 10:14". */
+fun formatTimestamp(millis: Long): String =
+    java.time.format.DateTimeFormatter
+        .ofLocalizedDateTime(java.time.format.FormatStyle.MEDIUM, java.time.format.FormatStyle.SHORT)
+        .withLocale(Locale.getDefault())
+        .withZone(java.time.ZoneId.systemDefault())
+        .format(java.time.Instant.ofEpochMilli(millis))

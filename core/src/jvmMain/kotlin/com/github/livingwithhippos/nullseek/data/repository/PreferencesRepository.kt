@@ -103,6 +103,8 @@ class PreferencesRepository(
     private val downloadSpeedLimitKey = longPreferencesKey("download_speed_limit")
     private val resumeDownloadsOnStartKey = booleanPreferencesKey("resume_downloads_on_start")
     private val askDownloadLocationKey = booleanPreferencesKey("ask_download_location")
+    private val downloadsSortOptionKey = stringPreferencesKey("downloads_sort_option")
+    private val downloadsSortAscendingKey = booleanPreferencesKey("downloads_sort_ascending")
     private val uiZoomKey = floatPreferencesKey("ui_zoom")
     private val highContrastKey = booleanPreferencesKey("high_contrast")
     private val reduceMotionKey = booleanPreferencesKey("reduce_motion")
@@ -210,6 +212,25 @@ class PreferencesRepository(
                 askLocation = preferences[askDownloadLocationKey] ?: false,
             )
         }
+
+    val downloadsSort: Flow<DownloadSort> =
+        dataStore.data.map { preferences ->
+            DownloadSort(
+                option =
+                    preferences[downloadsSortOptionKey]
+                        ?.let { name -> DownloadSortOption.entries.firstOrNull { it.name == name } }
+                        ?: DownloadSortOption.ADDED,
+                ascending = preferences[downloadsSortAscendingKey] ?: false,
+            )
+        }
+
+    suspend fun setDownloadsSortOption(option: DownloadSortOption) {
+        dataStore.edit { it[downloadsSortOptionKey] = option.name }
+    }
+
+    suspend fun setDownloadsSortAscending(ascending: Boolean) {
+        dataStore.edit { it[downloadsSortAscendingKey] = ascending }
+    }
 
     /** null resets to the system Downloads folder. */
     suspend fun setDownloadDirectory(path: String?) {

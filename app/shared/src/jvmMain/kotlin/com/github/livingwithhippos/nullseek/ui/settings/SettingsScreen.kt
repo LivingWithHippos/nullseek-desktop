@@ -1,5 +1,6 @@
 package com.github.livingwithhippos.nullseek.ui.settings
 
+import org.jetbrains.compose.resources.StringResource
 import com.github.livingwithhippos.nullseek.data.repository.DownloadSettings
 import com.github.livingwithhippos.nullseek.ui.utils.ResponsiveCardColumns
 import com.github.livingwithhippos.nullseek.data.repository.AccessibilitySettings
@@ -17,6 +18,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -295,6 +297,14 @@ fun SettingsScreen(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         ResponsiveCardColumns {
+            fullWidth { SettingsSectionHeader(Res.string.settings_category_accounts, first = true) }
+            item {
+                NavigationSettingCard(
+                    title = Res.string.providers_title,
+                    summary = Res.string.providers_summary,
+                    onClick = onNavigateToProviders,
+                )
+            }
             item {
                 NavigationSettingCard(
                     title = Res.string.external_services_title,
@@ -308,13 +318,7 @@ fun SettingsScreen(
                     },
                 )
             }
-            item {
-                NavigationSettingCard(
-                    title = Res.string.providers_title,
-                    summary = Res.string.providers_summary,
-                    onClick = onNavigateToProviders,
-                )
-            }
+            fullWidth { SettingsSectionHeader(Res.string.settings_category_appearance) }
             item {
                 ThemeSettingsCard(
                     themeMode = themeMode,
@@ -334,6 +338,7 @@ fun SettingsScreen(
                     onReduceMotionChanged = onReduceMotionChanged,
                 )
             }
+            fullWidth { SettingsSectionHeader(Res.string.settings_category_downloads) }
             item {
                 DownloadSettingsCard(
                     settings = downloadSettings,
@@ -354,6 +359,7 @@ fun SettingsScreen(
                     onCheckedChange = onPlaylistSortByNameChanged,
                 )
             }
+            fullWidth { SettingsSectionHeader(Res.string.settings_category_search) }
             item {
                 SwitchSettingCard(
                     title = Res.string.search_auto_add_download_title,
@@ -378,6 +384,7 @@ fun SettingsScreen(
                     onCheckedChange = onImdbDetailsExpandedChanged,
                 )
             }
+            fullWidth { SettingsSectionHeader(Res.string.settings_category_lists) }
             item {
                 SwitchSettingCard(
                     title = Res.string.filter_files_full_path_title,
@@ -387,6 +394,7 @@ fun SettingsScreen(
                 )
             }
             item { PagingLoadSizeSettingsCard(pagingLoadSize = pagingLoadSize, onPagingLoadSizeSelected = onPagingLoadSizeSelected) }
+            fullWidth { SettingsSectionHeader(Res.string.settings_category_backup) }
             item {
                 BackupSettingsCard(
                     isBusy = isBackupBusy,
@@ -402,6 +410,19 @@ fun SettingsScreen(
     }
 }
 
+/** Title of a group of settings; the first one skips the gap above it. */
+@Composable
+private fun SettingsSectionHeader(
+    title: StringResource,
+    first: Boolean = false,
+) {
+    Text(
+        text = stringResource(title),
+        style = MaterialTheme.typography.titleLarge,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.fillMaxWidth().padding(top = if (first) 0.dp else 16.dp, start = 4.dp),
+    )
+}
 
 @Preview
 @Composable

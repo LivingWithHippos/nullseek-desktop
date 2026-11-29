@@ -659,6 +659,21 @@
     <string name="downloads_quit_title">Downloads in progress</string>
     <string name="downloads_quit_message">%1$d downloads are still running. They will continue from where they stopped the next time NullSeek starts, if resuming is enabled in Settings.</string>
     <string name="downloads_quit_confirm">Quit</string>
+    <string name="download_added_on">Added on %1$s</string>
+    <string name="download_completed_on">Completed on %1$s</string>
+    <string name="downloads_filter_hint">Filter downloads…</string>
+    <string name="downloads_no_match">No downloads match "%1$s"</string>
+    <string name="downloads_sort_label">Sort by: %1$s</string>
+    <string name="downloads_sort_added">Date added</string>
+    <string name="downloads_sort_completed">Date completed</string>
+    <string name="downloads_sort_progress">Progress</string>
+    <!-- settings categories -->
+    <string name="settings_category_accounts">Accounts and services</string>
+    <string name="settings_category_appearance">Appearance</string>
+    <string name="settings_category_downloads">Downloads</string>
+    <string name="settings_category_search">Search</string>
+    <string name="settings_category_lists">Lists and files</string>
+    <string name="settings_category_backup">Backup and about</string>
     <!-- download settings -->
     <string name="download_settings_title">Downloads</string>
     <string name="download_settings_folder">Default download folder</string>

@@ -18,3 +18,11 @@ data class DownloadSettings(
 ) {
     val effectiveDirectory: String get() = directory ?: downloadsDirectory().absolutePath
 }
+
+enum class DownloadSortOption { ADDED, COMPLETED, NAME, SIZE, PROGRESS }
+
+/** How the Downloads tab orders each section. Newest first by default. */
+data class DownloadSort(
+    val option: DownloadSortOption = DownloadSortOption.ADDED,
+    val ascending: Boolean = false,
+)
