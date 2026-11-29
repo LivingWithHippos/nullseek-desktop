@@ -86,6 +86,7 @@ class PreferencesRepository(
     private val searchAutoAddDownloadKey = booleanPreferencesKey("search_auto_add_download")
     private val searchCheckCacheKey = booleanPreferencesKey("search_check_cache")
     private val playlistSortByNameKey = booleanPreferencesKey("playlist_sort_by_name")
+    private val playlistSubtitlesKey = booleanPreferencesKey("playlist_subtitles")
     private val dohProviderKey = stringPreferencesKey("doh_provider")
     private val dohCustomUrlKey = stringPreferencesKey("doh_custom_url")
     private val imdbDetailsExpandedKey = booleanPreferencesKey("imdb_details_expanded")
@@ -166,6 +167,10 @@ class PreferencesRepository(
                 customUrl = preferences[dohCustomUrlKey] ?: "",
             )
         }
+
+    // off by default: the subtitle option is only read by VLC
+    val playlistSubtitles: Flow<Boolean> =
+        dataStore.data.map { preferences -> preferences[playlistSubtitlesKey] ?: false }
 
     // the IMDb details card in the Stremio search starts collapsed unless enabled
     val imdbDetailsExpanded: Flow<Boolean> =
@@ -396,6 +401,10 @@ class PreferencesRepository(
             preferences[dohProviderKey] = settings.provider.name
             preferences[dohCustomUrlKey] = settings.customUrl.trim()
         }
+    }
+
+    suspend fun setPlaylistSubtitles(enabled: Boolean) {
+        dataStore.edit { preferences -> preferences[playlistSubtitlesKey] = enabled }
     }
 
     suspend fun setImdbDetailsExpanded(enabled: Boolean) {

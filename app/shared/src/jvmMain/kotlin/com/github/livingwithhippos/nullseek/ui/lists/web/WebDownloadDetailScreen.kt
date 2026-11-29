@@ -1,5 +1,6 @@
 package com.github.livingwithhippos.nullseek.ui.lists.web
 
+import com.github.livingwithhippos.nullseek.ui.utils.DetailTopBar
 import com.github.livingwithhippos.nullseek.ui.utils.DETAIL_CONTENT_MAX_WIDTH
 import com.github.livingwithhippos.nullseek.ui.utils.DownloadButton
 import com.github.livingwithhippos.nullseek.platform.text
@@ -170,6 +171,7 @@ fun WebDownloadDetailScreen(
     }
 
     Scaffold(
+        topBar = { DetailTopBar(title = currentItem.name, onBack = closeDetails) },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         modifier = modifier,
     ) { innerPadding ->
@@ -317,10 +319,14 @@ private fun WebDownloadDetailScreen(
             // Card 4: Actions
             // the Video filter lives here so the actions card can turn it on
             var filterVideo by rememberSaveable { mutableStateOf(false) }
+            var filterAudio by rememberSaveable { mutableStateOf(false) }
+            var filterSubtitles by rememberSaveable { mutableStateOf(false) }
             val filesRequester = remember { BringIntoViewRequester() }
             val scope = rememberCoroutineScope()
             val showVideos: () -> Unit = {
                 filterVideo = true
+                filterAudio = false
+                filterSubtitles = false
                 scope.launch { filesRequester.bringIntoView() }
             }
             WebActionsCard(
@@ -343,6 +349,10 @@ private fun WebDownloadDetailScreen(
                     isCached = item.cached,
                     filterVideo = filterVideo,
                     onFilterVideoChange = { filterVideo = it },
+                    filterAudio = filterAudio,
+                    onFilterAudioChange = { filterAudio = it },
+                    filterSubtitles = filterSubtitles,
+                    onFilterSubtitlesChange = { filterSubtitles = it },
                     modifier = Modifier.bringIntoViewRequester(filesRequester),
                     filterFilesFullPath = filterFilesFullPath,
                     onDownloadFile = onDownloadFile,
@@ -864,14 +874,16 @@ private fun WebFilesCard(
     files: List<DebridFile>,
     isCached: Boolean,
     filterVideo: Boolean,
+    filterAudio: Boolean,
+    onFilterAudioChange: (Boolean) -> Unit,
+    filterSubtitles: Boolean,
+    onFilterSubtitlesChange: (Boolean) -> Unit,
     onFilterVideoChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     filterFilesFullPath: Boolean = false,
     onDownloadFile: (Int, String) -> Unit,
 ) {
     var searchQuery by rememberSaveable { mutableStateOf("") }
-    var filterAudio by rememberSaveable { mutableStateOf(false) }
-    var filterSubtitles by rememberSaveable { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
 
     val filteredFiles =
@@ -965,7 +977,7 @@ private fun WebFilesCard(
 
                 FilterChip(
                     selected = filterAudio,
-                    onClick = { filterAudio = !filterAudio },
+                    onClick = { onFilterAudioChange(!filterAudio) },
                     label = { Text(text = stringResource(Res.string.filter_audio)) },
                     leadingIcon = {
                         Icon(
@@ -979,7 +991,7 @@ private fun WebFilesCard(
 
                 FilterChip(
                     selected = filterSubtitles,
-                    onClick = { filterSubtitles = !filterSubtitles },
+                    onClick = { onFilterSubtitlesChange(!filterSubtitles) },
                     label = { Text(text = stringResource(Res.string.filter_subtitles)) },
                     leadingIcon = {
                         Icon(

@@ -1,5 +1,6 @@
 package com.github.livingwithhippos.nullseek.ui.settings
 
+import com.github.livingwithhippos.nullseek.core.data.network.DohSettings
 import com.github.livingwithhippos.nullseek.data.repository.DownloadSettings
 import com.github.livingwithhippos.nullseek.data.repository.AccessibilitySettings
 import org.jetbrains.compose.resources.StringResource
@@ -138,6 +139,13 @@ class SettingsViewModel(
             initialValue = DohSettings(),
         )
 
+    val playlistSubtitles: StateFlow<Boolean> =
+        preferencesRepository.playlistSubtitles.stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = false,
+        )
+
     val filterFilesFullPath: StateFlow<Boolean> =
         preferencesRepository.filterFilesFullPath.stateIn(
             scope = viewModelScope,
@@ -197,6 +205,10 @@ class SettingsViewModel(
 
     fun setDohSettings(settings: DohSettings) {
         viewModelScope.launch { preferencesRepository.setDohSettings(settings) }
+    }
+
+    fun setPlaylistSubtitles(enabled: Boolean) {
+        viewModelScope.launch { preferencesRepository.setPlaylistSubtitles(enabled) }
     }
 
     fun setFilterFilesFullPath(enabled: Boolean) {

@@ -8,6 +8,7 @@ import com.github.livingwithhippos.nullseek.core.domain.reason
 import com.github.livingwithhippos.nullseek.utils.FileTypeCategory
 import com.github.livingwithhippos.nullseek.utils.detectFileTypeCategory
 import com.github.livingwithhippos.nullseek.utils.isAudioFile
+import com.github.livingwithhippos.nullseek.utils.isSubtitleFile
 import com.github.livingwithhippos.nullseek.utils.isVideoFile
 
 /** A file of a download, unlocked with its own link. */
@@ -149,18 +150,63 @@ val naturalNameOrder: Comparator<String> =
 /** The type of the saved playlists. */
 const val PLAYLIST_MIME_TYPE = "application/vnd.apple.mpegurl"
 
-/** An M3U8 playlist with the links that worked, in list order or sorted by name. */
+/** True for video and audio files, the only ones a playlist can play. */
+fun UnlockedFile.isPlayable(): Boolean =
+    when (fileType) {
+        FileTypeCategory.VIDEO, FileTypeCategory.AUDIO -> true
+        null -> isVideoFile(name) || isAudioFile(name)
+        else -> false
+    }
+
+private fun UnlockedFile.isVideo(): Boolean = fileType == FileTypeCategory.VIDEO || (fileType == null && isVideoFile(name))
+
+private fun UnlockedFile.isSubtitle(): Boolean = fileType == FileTypeCategory.SUBTITLE || (fileType == null && isSubtitleFile(name))
+
+private fun UnlockedFile.works(): Boolean = !failed && url.isNotBlank()
+
+/** The working video and audio links, the entries of a playlist. */
+fun List<UnlockedFile>.playlistEntries(): List<UnlockedFile> = filter { it.works() && it.isPlayable() }
+
+/**
+ * The subtitle for each video of [files], matched by name: `Movie.mkv` takes `Movie.srt`,
+ * `Movie.en.srt` or `Movie.eng.forced.srt`. With several matches, the shortest name wins.
+ * Videos without a match are left out.
+ */
+fun matchSubtitles(files: List<UnlockedFile>): Map<UnlockedFile, UnlockedFile> {
+    val subtitles = files.filter { it.works() && it.isSubtitle() }
+    if (subtitles.isEmpty()) return emptyMap()
+    return files
+        .filter { it.works() && it.isVideo() }
+        .mapNotNull { video ->
+            val stem = video.name.substringBeforeLast('.').lowercase()
+            subtitles
+                .filter {
+                    val subStem = it.name.substringBeforeLast('.').lowercase()
+                    subStem == stem || subStem.startsWith("$stem.")
+                }.minByOrNull { it.name.length }
+                ?.let { video to it }
+        }.toMap()
+}
+
+/**
+ * An M3U8 playlist with the video and audio links that worked, in list order or sorted by name.
+ * With [attachSubtitles], a matching subtitle is added to each video as a VLC option,
+ * which other players skip as a comment.
+ */
 fun buildM3u8Playlist(
     files: List<UnlockedFile>,
     sortByName: Boolean,
+    attachSubtitles: Boolean = false,
 ): String {
-    val working = files.filter { !it.failed && it.url.isNotBlank() }
-    val ordered = if (sortByName) working.sortedWith(compareBy(naturalNameOrder) { it.name }) else working
+    val entries = files.playlistEntries()
+    val ordered = if (sortByName) entries.sortedWith(compareBy(naturalNameOrder) { it.name }) else entries
+    val subtitles = if (attachSubtitles) matchSubtitles(files) else emptyMap()
     return buildString {
         append("#EXTM3U\n")
         ordered.forEach { file ->
             val title = file.name.replace('\r', ' ').replace('\n', ' ')
             append("#EXTINF:-1,").append(title).append('\n')
+            subtitles[file]?.let { append("#EXTVLCOPT:sub-file=").append(it.url).append('\n') }
             append(file.url).append('\n')
         }
     }

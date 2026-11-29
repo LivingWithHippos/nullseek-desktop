@@ -101,3 +101,4 @@ Signing apt, dnf or pacman repository metadata is not covered: these are standal
   "Download" saves to the default folder set in Settings → Downloads, and "Download to…" picks the folder and name for a single link.
   Unfinished downloads keep a `<name>.part` file next to the final one. On the next start they resume, or stay paused if "Resume downloads on startup" is off.
 - DNS over HTTPS (Settings → Network): Cloudflare, Google, Quad9 or a custom server. It replaces the JVM resolver (`DohResolverProvider`, registered in `META-INF/services`), so it covers every connection, including the Ktor-based debrid clients. If the server can't be reached, the system DNS is used.
+- Saved playlists hold only video and audio links. With "Attach subtitles to playlists" on, each video gets the subtitle with the same name as a `#EXTVLCOPT:sub-file=` line, which only VLC reads.

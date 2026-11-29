@@ -134,7 +134,7 @@ private fun speedLabel(bytesPerSecond: Long): String =
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun <T> ChoiceSetting(
+internal fun <T> ChoiceSetting(
     title: StringResource,
     choices: List<T>,
     selected: T,

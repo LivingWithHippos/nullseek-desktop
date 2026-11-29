@@ -1,5 +1,8 @@
 package com.github.livingwithhippos.nullseek.ui.lists.torrent
 
+import com.github.livingwithhippos.nullseek.ui.lists.selectionReport
+import com.github.livingwithhippos.nullseek.ui.utils.SelectionReportText
+import com.github.livingwithhippos.nullseek.ui.utils.DetailTopBar
 import com.github.livingwithhippos.nullseek.ui.utils.DETAIL_CONTENT_MAX_WIDTH
 import com.github.livingwithhippos.nullseek.platform.text
 
@@ -184,6 +187,7 @@ fun TorrentDetailScreen(
     }
 
     Scaffold(
+        topBar = { DetailTopBar(title = currentItem.name, onBack = closeDetails) },
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         modifier = modifier,
     ) { innerPadding ->
@@ -353,10 +357,14 @@ private fun TorrentDetailScreen(
             // Card 4: Actions (Refresh, Download, Export, Full Info)
             // the Video filter lives here so the actions card can turn it on
             var filterVideo by rememberSaveable { mutableStateOf(false) }
+            var filterAudio by rememberSaveable { mutableStateOf(false) }
+            var filterSubtitles by rememberSaveable { mutableStateOf(false) }
             val filesRequester = remember { BringIntoViewRequester() }
             val scope = rememberCoroutineScope()
             val showVideos: () -> Unit = {
                 filterVideo = true
+                filterAudio = false
+                filterSubtitles = false
                 scope.launch { filesRequester.bringIntoView() }
             }
             // Real-Debrid waits for the files to be picked before downloading
@@ -404,6 +412,10 @@ private fun TorrentDetailScreen(
                     isCached = item.cached && capabilities.perFileLinks,
                     filterVideo = filterVideo,
                     onFilterVideoChange = { filterVideo = it },
+                    filterAudio = filterAudio,
+                    onFilterAudioChange = { filterAudio = it },
+                    filterSubtitles = filterSubtitles,
+                    onFilterSubtitlesChange = { filterSubtitles = it },
                     modifier = Modifier.bringIntoViewRequester(filesRequester),
                     filterFilesFullPath = filterFilesFullPath,
                     onDownloadFile = onDownloadFile,
@@ -1323,6 +1335,10 @@ private fun TorrentFilesCard(
     files: List<DebridFile>,
     isCached: Boolean,
     filterVideo: Boolean,
+    filterAudio: Boolean,
+    onFilterAudioChange: (Boolean) -> Unit,
+    filterSubtitles: Boolean,
+    onFilterSubtitlesChange: (Boolean) -> Unit,
     onFilterVideoChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     filterFilesFullPath: Boolean = false,
@@ -1351,8 +1367,6 @@ private fun TorrentFilesCard(
         remember {
             { id -> selected = if (id in selected) selected - id else selected + id }
         }
-    var filterAudio by rememberSaveable { mutableStateOf(false) }
-    var filterSubtitles by rememberSaveable { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
 
     val filteredFiles =
@@ -1491,7 +1505,7 @@ private fun TorrentFilesCard(
 
                 FilterChip(
                     selected = filterAudio,
-                    onClick = { filterAudio = !filterAudio },
+                    onClick = { onFilterAudioChange(!filterAudio) },
                     label = { Text(text = stringResource(Res.string.filter_audio)) },
                     leadingIcon = {
                         Icon(
@@ -1504,7 +1518,7 @@ private fun TorrentFilesCard(
 
                 FilterChip(
                     selected = filterSubtitles,
-                    onClick = { filterSubtitles = !filterSubtitles },
+                    onClick = { onFilterSubtitlesChange(!filterSubtitles) },
                     label = { Text(text = stringResource(Res.string.filter_subtitles)) },
                     leadingIcon = {
                         Icon(
@@ -1521,11 +1535,11 @@ private fun TorrentFilesCard(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(
-                        text = stringResource(Res.string.selection_count, selected.size),
-                        style = MaterialTheme.typography.labelMedium,
-                        modifier = Modifier.weight(1f),
-                    )
+                    val report =
+                        remember(files, selected, filteredFiles) {
+                            selectionReport(files, selected, filteredFiles.map { it.file.id }.toSet())
+                        }
+                    SelectionReportText(report = report, modifier = Modifier.weight(1f))
                     TextButton(
                         onClick = { selected = selected + filteredFiles.filter { it.file.selected }.map { it.file.id } },
                         enabled = !isUnlocking,

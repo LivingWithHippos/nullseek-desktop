@@ -86,6 +86,7 @@ fun SettingsScreen(
     val searchAutoAddDownload by viewModel.searchAutoAddDownload.collectAsStateWithLifecycle()
     val searchCheckCache by viewModel.searchCheckCache.collectAsStateWithLifecycle()
     val playlistSortByName by viewModel.playlistSortByName.collectAsStateWithLifecycle()
+    val playlistSubtitles by viewModel.playlistSubtitles.collectAsStateWithLifecycle()
     val dohSettings by viewModel.dohSettings.collectAsStateWithLifecycle()
     val imdbDetailsExpanded by viewModel.imdbDetailsExpanded.collectAsStateWithLifecycle()
     val filterFilesFullPath by viewModel.filterFilesFullPath.collectAsStateWithLifecycle()
@@ -161,6 +162,9 @@ fun SettingsScreen(
             playlistSortByName = playlistSortByName,
             onPlaylistSortByNameChanged = { viewModel.setPlaylistSortByName(it) },
             dohSettings = dohSettings,
+            onDohSettingsChanged = { viewModel.setDohSettings(it) },
+            playlistSubtitles = playlistSubtitles,
+            onPlaylistSubtitlesChanged = { viewModel.setPlaylistSubtitles(it) },
             imdbDetailsExpanded = imdbDetailsExpanded,
             onImdbDetailsExpandedChanged = { viewModel.setImdbDetailsExpanded(it) },
             filterFilesFullPath = filterFilesFullPath,
@@ -213,6 +217,8 @@ fun SettingsScreen(
     onPlaylistSortByNameChanged: (Boolean) -> Unit = {},
     dohSettings: DohSettings = DohSettings(),
     onDohSettingsChanged: (DohSettings) -> Unit = {},
+    playlistSubtitles: Boolean = false,
+    onPlaylistSubtitlesChanged: (Boolean) -> Unit = {},
     imdbDetailsExpanded: Boolean = false,
     onImdbDetailsExpandedChanged: (Boolean) -> Unit = {},
     filterFilesFullPath: Boolean = false,
@@ -364,6 +370,14 @@ fun SettingsScreen(
                     summary = Res.string.playlist_sort_summary,
                     checked = playlistSortByName,
                     onCheckedChange = onPlaylistSortByNameChanged,
+                )
+            }
+            item {
+                SwitchSettingCard(
+                    title = Res.string.playlist_subtitles_title,
+                    summary = Res.string.playlist_subtitles_summary,
+                    checked = playlistSubtitles,
+                    onCheckedChange = onPlaylistSubtitlesChanged,
                 )
             }
             fullWidth { SettingsSectionHeader(Res.string.settings_category_search) }

@@ -75,6 +75,7 @@ import com.github.livingwithhippos.nullseek.data.model.ExternalService
 import com.github.livingwithhippos.nullseek.data.repository.DownloadZipMode
 import com.github.livingwithhippos.nullseek.ui.externalservices.PlayChoiceDialog
 import com.github.livingwithhippos.nullseek.ui.lists.UnlockedFile
+import com.github.livingwithhippos.nullseek.ui.lists.playlistEntries
 import com.github.livingwithhippos.nullseek.ui.theme.Button
 import com.github.livingwithhippos.nullseek.ui.theme.FilledTonalButton
 import com.github.livingwithhippos.nullseek.ui.theme.FilterChip
@@ -185,7 +186,7 @@ fun UnlockedFilesCard(
                 )
             }
 
-            if (onSavePlaylist != null && files.any { !it.failed }) {
+            if (onSavePlaylist != null && files.playlistEntries().isNotEmpty()) {
                 OutlinedButton(
                     onClick = onSavePlaylist,
                     modifier = Modifier.fillMaxWidth(),

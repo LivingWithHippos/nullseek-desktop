@@ -17,6 +17,7 @@ import com.github.livingwithhippos.nullseek.data.repository.ExternalServicesRepo
 import com.github.livingwithhippos.nullseek.data.repository.PreferencesRepository
 import com.github.livingwithhippos.nullseek.ui.lists.UnlockedFile
 import com.github.livingwithhippos.nullseek.ui.lists.buildM3u8Playlist
+import com.github.livingwithhippos.nullseek.ui.lists.playlistEntries
 import com.github.livingwithhippos.nullseek.ui.lists.mediaFiles
 import com.github.livingwithhippos.nullseek.ui.lists.notUnlockedIn
 import com.github.livingwithhippos.nullseek.ui.lists.playlistFileName
@@ -409,10 +410,11 @@ class WebDownloadDetailViewModel(
     fun savePlaylist() {
         val item = _uiState.value.webDownload ?: return
         val files = _uiState.value.unlockedFiles
-        if (files.none { !it.failed }) return
+        if (files.playlistEntries().isEmpty()) return
         viewModelScope.launch {
             val sortByName = preferencesRepository.playlistSortByName.first()
-            val playlist = buildM3u8Playlist(files, sortByName)
+            val attachSubtitles = preferencesRepository.playlistSubtitles.first()
+            val playlist = buildM3u8Playlist(files, sortByName, attachSubtitles)
             val saved =
                 withContext(Dispatchers.IO) {
                     saveFileToPublicDownloads(
