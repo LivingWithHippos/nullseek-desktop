@@ -1,5 +1,7 @@
 package com.github.livingwithhippos.nullseek.ui.search
 
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.Icons
 import com.github.livingwithhippos.nullseek.platform.showToast
 
 import com.github.livingwithhippos.nullseek.platform.BackHandler
@@ -164,6 +166,7 @@ fun SearchScreen(
         onClearFavourites = viewModel::clearFavourites,
         onShowFavourites = viewModel::showFavourites,
         onStremioBack = viewModel::navigateBackInStremio,
+        onClearSearch = viewModel::clearSearch,
         onRemoveHistoryItem = viewModel::removeSearchHistoryItem,
         onClearHistory = viewModel::clearSearchHistory,
         onNewDownload = onNewDownload,
@@ -198,6 +201,7 @@ fun SearchContent(
     onClearFavourites: () -> Unit = {},
     onShowFavourites: () -> Unit = {},
     onStremioBack: () -> Unit = {},
+    onClearSearch: () -> Unit = {},
     onRemoveHistoryItem: (String) -> Unit = {},
     onClearHistory: () -> Unit = {},
     onNewDownload: () -> Unit = {},
@@ -296,8 +300,18 @@ fun SearchContent(
         return
     }
 
-    if (state.searchMode == SearchMode.STREMIO_ADDONS && state.stremioState.canNavigateBack) {
-        BackHandler(onBack = onStremioBack)
+    val showingResults =
+        when (state.searchMode) {
+            SearchMode.INDEXERS -> state.hasActiveIndexers && state.status != SearchStatus.Idle
+            SearchMode.STREMIO_ADDONS -> state.hasActiveAddons && state.stremioState.stage != StremioStage.IDLE
+        }
+    val clearSearch = {
+        textFieldState.clearText()
+        onClearSearch()
+    }
+    // Escape and the mouse back step back through the Stremio pages first, then leave the results
+    BackHandler(enabled = showingResults) {
+        if (state.searchMode == SearchMode.STREMIO_ADDONS && state.stremioState.canNavigateBack) onStremioBack() else clearSearch()
     }
 
     Box(modifier = modifier.fillMaxSize()) {
@@ -309,6 +323,11 @@ fun SearchContent(
                         .padding(horizontal = 10.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                if (showingResults) {
+                    IconButton(onClick = clearSearch) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(Res.string.back))
+                    }
+                }
                 SearchBar(
                     modifier = Modifier.weight(1f),
                     state = searchBarState,

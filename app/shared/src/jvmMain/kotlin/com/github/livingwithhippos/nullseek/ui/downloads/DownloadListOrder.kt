@@ -4,15 +4,19 @@ import com.github.livingwithhippos.nullseek.core.data.download.DownloadItem
 import com.github.livingwithhippos.nullseek.data.repository.DownloadSort
 import com.github.livingwithhippos.nullseek.data.repository.DownloadSortOption
 
-/** Downloads whose file name or folder contains [query], ignoring case. A blank query keeps all. */
+/**
+ * Downloads whose file name or folder contains [query], ignoring case. With [titlesOnly] the folder
+ * is not checked. A blank query keeps all.
+ */
 fun filterDownloads(
     items: List<DownloadItem>,
     query: String,
+    titlesOnly: Boolean = false,
 ): List<DownloadItem> {
     val q = query.trim()
     if (q.isEmpty()) return items
     return items.filter {
-        it.entity.fileName.contains(q, ignoreCase = true) || it.entity.directory.contains(q, ignoreCase = true)
+        it.entity.fileName.contains(q, ignoreCase = true) || (!titlesOnly && it.entity.directory.contains(q, ignoreCase = true))
     }
 }
 

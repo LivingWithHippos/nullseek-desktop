@@ -110,6 +110,7 @@ class PreferencesRepository(
     private val askDownloadLocationKey = booleanPreferencesKey("ask_download_location")
     private val downloadsSortOptionKey = stringPreferencesKey("downloads_sort_option")
     private val downloadsSortAscendingKey = booleanPreferencesKey("downloads_sort_ascending")
+    private val downloadsSearchTitlesOnlyKey = booleanPreferencesKey("downloads_search_titles_only")
     private val uiZoomKey = floatPreferencesKey("ui_zoom")
     private val highContrastKey = booleanPreferencesKey("high_contrast")
     private val reduceMotionKey = booleanPreferencesKey("reduce_motion")
@@ -250,6 +251,14 @@ class PreferencesRepository(
 
     suspend fun setDownloadsSortAscending(ascending: Boolean) {
         dataStore.edit { it[downloadsSortAscendingKey] = ascending }
+    }
+
+    // off by default: the Downloads search looks at the folder too
+    val downloadsSearchTitlesOnly: Flow<Boolean> =
+        dataStore.data.map { preferences -> preferences[downloadsSearchTitlesOnlyKey] ?: false }
+
+    suspend fun setDownloadsSearchTitlesOnly(enabled: Boolean) {
+        dataStore.edit { it[downloadsSearchTitlesOnlyKey] = enabled }
     }
 
     /** null resets to the system Downloads folder. */

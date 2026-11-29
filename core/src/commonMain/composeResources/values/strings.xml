@@ -273,7 +273,7 @@
     <string name="search_clear">Clear</string>
     <string name="search_action">Search</string>
     <string name="search_options">Search options</string>
-    <string name="search_prompt">Enter a query to search your indexers</string>
+    <string name="search_prompt">Enter a query to search your indexers. Use the button on the top right to switch to Stremio addons search.</string>
     <plurals name="search_active_indexers">
         <item quantity="one">%1$d active indexer</item>
         <item quantity="other">%1$d active indexers</item>
@@ -712,4 +712,5 @@
     <string name="doh_custom_url_invalid">Use an https:// address</string>
     <string name="doh_custom_url_unset">The system DNS is used until an address is saved</string>
     <string name="doh_note">Changes apply to new connections within about 30 seconds. If the server can't be reached, the system DNS is used.</string>
+    <string name="downloads_search_titles_only">Search titles only</string>
 </resources>

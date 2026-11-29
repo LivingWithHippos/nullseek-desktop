@@ -51,6 +51,14 @@ class DownloadListOrderTest {
     }
 
     @Test
+    fun titlesOnlySkipsTheFolder() {
+        // "media" is only in the folder of beta.zip, "beta" is in its name
+        assertEquals(emptyList(), filterDownloads(all, "media", titlesOnly = true))
+        assertEquals(listOf(2L), ids(filterDownloads(all, "BETA", titlesOnly = true)))
+        assertEquals(all, filterDownloads(all, "", titlesOnly = true))
+    }
+
+    @Test
     fun sortsByDateAdded() {
         assertEquals(listOf(1L, 3L, 2L, 4L), sorted(DownloadSortOption.ADDED, true))
         assertEquals(listOf(4L, 2L, 3L, 1L), sorted(DownloadSortOption.ADDED, false))

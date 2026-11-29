@@ -41,6 +41,7 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
@@ -440,8 +441,8 @@ class SearchViewModel(
         // Bursts of submits are coalesced; flatMapLatest cancels the in-flight indexer search (and its HTTP calls).
         submissions
             .debounce(SEARCH_DEBOUNCE_MS.milliseconds)
-            .filter { it.isNotBlank() }
-            .flatMapLatest { query -> indexerSearchFlow(query) }
+            // a blank query is sent by clearSearch: it stops the search running and empties the results
+            .flatMapLatest { query -> if (query.isBlank()) flowOf(SearchProgress()) else indexerSearchFlow(query) }
             .onEach { progress.value = it }
             .launchIn(viewModelScope)
 
@@ -844,6 +845,15 @@ class SearchViewModel(
             SearchMode.INDEXERS -> submissions.tryEmit(trimmed)
             SearchMode.STREMIO_ADDONS -> executeStremioQuery(trimmed)
         }
+    }
+
+    /** Back to the empty search page: stops the running searches and drops their results. */
+    fun clearSearch() {
+        progress.value = SearchProgress()
+        submissions.tryEmit("")
+        errorsDismissed.value = false
+        stremioJob?.cancel()
+        stremioState.value = StremioSearchState()
     }
 
     fun removeSearchHistoryItem(query: String) {

@@ -26,6 +26,11 @@ class DownloadsViewModel(
 
     fun setSortAscending(ascending: Boolean) = launch { preferences.setDownloadsSortAscending(ascending) }
 
+    val searchTitlesOnly: StateFlow<Boolean> =
+        preferences.downloadsSearchTitlesOnly.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    fun setSearchTitlesOnly(enabled: Boolean) = launch { preferences.setDownloadsSearchTitlesOnly(enabled) }
+
     val downloads: StateFlow<List<DownloadItem>> =
         manager.downloads.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 

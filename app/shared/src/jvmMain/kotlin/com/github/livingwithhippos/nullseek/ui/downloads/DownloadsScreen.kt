@@ -1,5 +1,8 @@
 package com.github.livingwithhippos.nullseek.ui.downloads
 
+import androidx.compose.material3.Checkbox
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -78,12 +81,13 @@ fun DownloadsScreen(
 ) {
     val downloads by viewModel.downloads.collectAsStateWithLifecycle()
     val sort by viewModel.sort.collectAsStateWithLifecycle()
+    val titlesOnly by viewModel.searchTitlesOnly.collectAsStateWithLifecycle()
     var query by rememberSaveable { mutableStateOf("") }
     // the toolbar actions work on every download, the sections show the filtered and sorted ones
     val active = downloads.filter { it.status == DownloadStatus.RUNNING }
     val waiting = downloads.filter { it.status == DownloadStatus.QUEUED || it.status == DownloadStatus.PAUSED }
     val finished = downloads.filter { it.status.isFinished }
-    val shown = remember(downloads, query, sort) { sortDownloads(filterDownloads(downloads, query), sort) }
+    val shown = remember(downloads, query, titlesOnly, sort) { sortDownloads(filterDownloads(downloads, query, titlesOnly), sort) }
     val saveAsTitle = stringResource(Res.string.download_save_as)
 
     Scaffold(
@@ -134,6 +138,8 @@ fun DownloadsScreen(
                     DownloadControls(
                         query = query,
                         onQueryChange = { query = it },
+                        titlesOnly = titlesOnly,
+                        onTitlesOnlyChange = viewModel::setSearchTitlesOnly,
                         sort = sort,
                         onSortOption = viewModel::setSortOption,
                         onAscending = viewModel::setSortAscending,
@@ -315,34 +321,49 @@ private fun datesLine(item: DownloadItem): String {
 private fun DownloadControls(
     query: String,
     onQueryChange: (String) -> Unit,
+    titlesOnly: Boolean,
+    onTitlesOnlyChange: (Boolean) -> Unit,
     sort: DownloadSort,
     onSortOption: (DownloadSortOption) -> Unit,
     onAscending: (Boolean) -> Unit,
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        OutlinedTextField(
-            value = query,
-            onValueChange = onQueryChange,
-            placeholder = { Text(stringResource(Res.string.downloads_filter_hint)) },
-            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-            trailingIcon =
-                if (query.isNotEmpty()) {
-                    {
-                        IconButton(onClick = { onQueryChange("") }) {
-                            Icon(Icons.Default.Close, contentDescription = stringResource(Res.string.clear_search))
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            OutlinedTextField(
+                value = query,
+                onValueChange = onQueryChange,
+                placeholder = { Text(stringResource(Res.string.downloads_filter_hint)) },
+                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                trailingIcon =
+                    if (query.isNotEmpty()) {
+                        {
+                            IconButton(onClick = { onQueryChange("") }) {
+                                Icon(Icons.Default.Close, contentDescription = stringResource(Res.string.clear_search))
+                            }
                         }
-                    }
-                } else {
-                    null
-                },
-            singleLine = true,
-            modifier = Modifier.weight(1f),
-        )
-        SortMenu(sort, onSortOption, onAscending)
+                    } else {
+                        null
+                    },
+                singleLine = true,
+                modifier = Modifier.weight(1f),
+            )
+            SortMenu(sort, onSortOption, onAscending)
+        }
+        Row(
+            modifier =
+                Modifier
+                    .toggleable(value = titlesOnly, role = Role.Checkbox, onValueChange = onTitlesOnlyChange)
+                    .padding(end = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            // the row handles the click, so the label toggles it too
+            Checkbox(checked = titlesOnly, onCheckedChange = null)
+            Text(text = stringResource(Res.string.downloads_search_titles_only), style = MaterialTheme.typography.bodyMedium)
+        }
     }
 }
 
