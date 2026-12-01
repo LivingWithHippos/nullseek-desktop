@@ -1,6 +1,5 @@
 package com.github.livingwithhippos.nullseek.core.data.database
 
-import androidx.room3.AutoMigration
 import androidx.room3.Database
 import androidx.room3.RoomDatabase
 import com.github.livingwithhippos.nullseek.core.data.database.dao.DownloadDao
@@ -25,15 +24,10 @@ import com.github.livingwithhippos.nullseek.core.data.database.model.StremioAddo
         ImdbFavouriteEntity::class,
         DownloadEntity::class,
     ],
+    // not released yet: schema changes bump the version and the builder recreates the database.
+    // From the first release on, each bump needs a migration, or saved accounts are wiped
     version = 4,
     exportSchema = true,
-    // the builder falls back to destructive migrations: every version bump needs a migration here,
-    // or saved providers, services and addons are wiped
-    autoMigrations = [
-        AutoMigration(from = 1, to = 2),
-        AutoMigration(from = 2, to = 3),
-        AutoMigration(from = 3, to = 4),
-    ],
 )
 abstract class NullDatabase : RoomDatabase() {
     abstract fun provider(): NullProviderDao
