@@ -110,3 +110,13 @@ val packageJar by tasks.registering(Copy::class) {
     from(tasks.shadowJar)
     into(rootDir.resolve("build/packages/$nullseekVersion"))
 }
+
+// ./gradlew :app:desktopApp:packageWindows: the Windows zip and setup.exe, cross-built on Linux
+// by packaging/build-windows.sh (needs Docker), see the Packaging section of README.md
+val packageWindows by tasks.registering(Exec::class) {
+    group = "distribution"
+    description = "Builds the Windows x64 zip and setup.exe with packaging/build-windows.sh"
+    dependsOn(tasks.shadowJar)
+    workingDir = rootDir
+    executable = rootDir.resolve("packaging/build-windows.sh").path
+}

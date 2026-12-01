@@ -48,14 +48,16 @@ The scripts in [`packaging/`](./packaging) put that folder into Linux packages:
 | Arch | host `makepkg` | `nullseek-<version>-1-x86_64.pkg.tar.zst` |
 | AppImage | host `appimagetool` ([AUR `appimagetool-bin`](https://aur.archlinux.org/packages/appimagetool-bin)) | `NullSeek-<version>-x86_64.AppImage` |
 | jar | Gradle `shadowJar` (any OS) | `nullseek-<version>.jar` |
+| Windows | jlink + NSIS, cross-built here (see below) | `NullSeek-<version>-windows-x64.zip`, `NullSeek-<version>-windows-x64-setup.exe` |
 
 The Linux packages install the app in `/opt/nullseek`, links `/usr/bin/nullseek`, and adds the desktop entry, icons, AppStream metadata and license.
 Output goes to `build/packages/<version>/`.
 
 ```bash
-packaging/build-all.sh                     # all five formats, runs Gradle first
+packaging/build-all.sh                     # all six formats, runs Gradle first
 packaging/build-all.sh deb appimage        # only some formats
 ./gradlew :app:desktopApp:packageJar       # only the jar, from Gradle
+./gradlew :app:desktopApp:packageWindows   # only the Windows zip and setup.exe
 ./gradlew :app:desktopApp:packageLinux     # same, from Gradle (-Pformats=deb,rpm -Psign)
 ```
 
@@ -71,6 +73,24 @@ It carries the native libraries for Linux (x64, arm64), Windows x64 and macOS on
 macOS on Intel and Windows on ARM are not supported: the SQLite driver has no native library for them.
 The manifest opens `sun.awt.X11` (for the Linux window class) and enables native access, so no JVM flags are needed.
 
+### Windows
+
+jpackage only builds Windows installers on Windows, so `packaging/build-windows.sh` cross-builds the Windows package here:
+
+- **Runtime:** a trimmed Java runtime made by `jlink` from the jmods of the Windows JDK, with the same modules as the Linux packages.
+  jlink only accepts jmods of its own release, so the Temurin 21 JDK for Linux and for Windows of the same release are downloaded from Adoptium, checked against their SHA-256, and cached in `build/packaging/cache/`.
+  `WINDOWS_JDK_RELEASE=jdk-21.0.x+y` picks a release instead of the latest one.
+- **App:** the cross-platform jar.
+- **`NullSeek.exe`:** a small launcher with the app icon that starts `runtime\bin\javaw.exe -jar nullseek.jar`, without a console window.
+- **Setup:** an NSIS installer ([`packaging/windows/installer.nsi`](./packaging/windows/installer.nsi)).
+  It installs for the current user, without admin rights, into `%LOCALAPPDATA%\Programs\NullSeek`, and adds a Start menu entry, an optional desktop shortcut and an uninstaller in Apps & features.
+  Setup and uninstall ask to close NullSeek first if it's running. Uninstalling keeps the data in `%APPDATA%\NullSeek`.
+  `NullSeek-<version>-windows-x64-setup.exe /S` installs silently, and `Uninstall.exe /S` removes it silently.
+
+`makensis` and `zip` run in a Debian container (`nullseek-nsis:13`, built once from [`packaging/windows/Dockerfile`](./packaging/windows/Dockerfile)).
+
+The exe files aren't Authenticode-signed (that needs a code-signing certificate), so SmartScreen shows an "unknown publisher" warning the first time they run. Windows on ARM isn't supported: the SQLite driver has no native library for it.
+
 ### Signing
 
 Signing needs the key passed explicitly in `SIGNING_KEY`. The scripts never pick a default key.
@@ -82,7 +102,7 @@ SIGNING_KEY=<fingerprint> packaging/sign.sh   # sign packages that are already b
 
 | File | Signature |
 |---|---|
-| every package and the jar | armored detached signature `<file>.asc` |
+| every package, the jar and the Windows files | armored detached signature `<file>.asc` |
 | `.rpm` | embedded rpm signature too, added by `rpmsign` in the Fedora container through the host gpg-agent (only the public key is copied in) |
 | `.pkg.tar.zst` | binary detached `<file>.sig` too, the format pacman expects |
 | `.AppImage` | embedded signature too (`appimagetool --sign`) |

@@ -14,7 +14,7 @@ gpg --list-secret-keys "$SIGNING_KEY" >/dev/null 2>&1 || die "no secret key '$SI
 
 cd "$OUT"
 shopt -s nullglob
-packages=(*.deb *.rpm *.pkg.tar.zst *.AppImage *.jar)
+packages=(*.deb *.rpm *.pkg.tar.zst *.AppImage *.jar *.zip *.exe)
 (( ${#packages[@]} )) || die "no packages in $OUT"
 
 # rpm first: the embedded signature changes the file, so it must happen before checksums

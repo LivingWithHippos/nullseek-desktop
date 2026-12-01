@@ -22,6 +22,9 @@ OUT="$ROOT_DIR/build/packages/$VERSION"
 DEBIAN_IMAGE="${DEBIAN_IMAGE:-debian:13-slim}"
 FEDORA_IMAGE="${FEDORA_IMAGE:-fedora:43}"
 RPM_BUILDER_IMAGE="nullseek-rpmbuild:${FEDORA_IMAGE#*:}"
+# makensis and zip for the Windows package
+NSIS_IMAGE="nullseek-nsis:${DEBIAN_IMAGE#*:}"
+NSIS_IMAGE="${NSIS_IMAGE%-slim}"
 
 log() { printf '\033[1;34m==>\033[0m %s\n' "$*"; }
 die() { printf '\033[1;31merror:\033[0m %s\n' "$*" >&2; exit 1; }
@@ -46,6 +49,14 @@ ensure_rpm_builder() {
     if ! docker image inspect "$RPM_BUILDER_IMAGE" >/dev/null 2>&1; then
         log "building $RPM_BUILDER_IMAGE (one time)"
         docker build -t "$RPM_BUILDER_IMAGE" --build-arg "BASE=$FEDORA_IMAGE" "$PACKAGING_DIR/rpm"
+    fi
+}
+
+# Debian image with nsis and zip, built once and cached locally
+ensure_nsis_builder() {
+    if ! docker image inspect "$NSIS_IMAGE" >/dev/null 2>&1; then
+        log "building $NSIS_IMAGE (one time)"
+        docker build -t "$NSIS_IMAGE" --build-arg "BASE=$DEBIAN_IMAGE" "$PACKAGING_DIR/windows"
     fi
 }
 
