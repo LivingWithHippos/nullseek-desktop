@@ -7,6 +7,7 @@
 # embeds a signature in the AppImage. --skip-gradle reuses the existing Gradle output.
 source "$(dirname "$0")/common.sh"
 
+# turn this to 1 to sign and calculate the sha256 hashes
 sign=0
 gradle=1
 formats=()
