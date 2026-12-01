@@ -30,6 +30,7 @@ import com.github.livingwithhippos.nullseek.core.data.stremio.AddonClient
 import com.github.livingwithhippos.nullseek.core.data.stremio.AddonManager
 import com.github.livingwithhippos.nullseek.core.data.stremio.AddonSearchHelper
 import com.github.livingwithhippos.nullseek.core.domain.DebridService
+import com.github.livingwithhippos.nullseek.core.domain.DebridLinkRenewer
 import com.github.livingwithhippos.nullseek.core.domain.DebridServiceProvider
 import com.github.livingwithhippos.nullseek.core.domain.ProviderKind
 import com.github.livingwithhippos.nullseek.core.domain.realdebrid.RealDebridService
@@ -244,6 +245,7 @@ private fun repositoryModule(debug: Boolean = false) =
                 dao = get(),
                 settings = get<PreferencesRepository>().downloadSettings,
                 reconnections = get<NetworkMonitor>().events,
+                linkRenewer = DebridLinkRenewer(get(), get<DebridServiceProvider>()),
             )
         }
         single { KodiRemoteClient(get()) }

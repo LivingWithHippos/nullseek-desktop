@@ -765,6 +765,7 @@ private fun TorrentDownloadLinkCard(
                 streamingPageUrl = result.streamingPageUrl,
                 defaultPlayer = defaultPlayer,
                 onPlay = onPlay,
+                origin = result.origin,
             )
         }
     }

@@ -1,5 +1,6 @@
 package com.github.livingwithhippos.nullseek.ui.search
 
+import com.github.livingwithhippos.nullseek.core.data.download.DownloadOrigin
 import com.github.livingwithhippos.nullseek.ui.utils.DownloadButton
 import com.github.livingwithhippos.nullseek.platform.showToast
 
@@ -238,6 +239,8 @@ fun SearchStreamDetailScreen(
                                     url = streamUrl,
                                     fileName = effectiveFileName,
                                     primary = !isMedia,
+                                    // an addon stream, not a debrid item: only the link to copy
+                                    origin = (result.magnetLink ?: result.infoUrl)?.let { DownloadOrigin(sourceLink = it) },
                                 )
 
                                 Row(

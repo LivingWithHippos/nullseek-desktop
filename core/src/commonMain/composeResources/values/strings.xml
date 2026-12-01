@@ -640,6 +640,12 @@
     <string name="download_open_file">Open file</string>
     <string name="download_open_folder">Open folder</string>
     <string name="download_change_destination">Change destination…</string>
+    <string name="download_copy_source">Copy source link</string>
+    <string name="download_copy_link">Copy download link</string>
+    <string name="download_open_item">Open in Lists</string>
+    <string name="download_open_other_account">This download belongs to the account %1$s, make it the active account to open it</string>
+    <string name="download_open_account_removed">The account of this download was removed</string>
+    <string name="download_open_failed">Couldn\'t open it: %1$s</string>
     <string name="downloads_pause_all">Pause all</string>
     <string name="downloads_resume_all">Resume all</string>
     <string name="downloads_clear_finished">Clear finished</string>

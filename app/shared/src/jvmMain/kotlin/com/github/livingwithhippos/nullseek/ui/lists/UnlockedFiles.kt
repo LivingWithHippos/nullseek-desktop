@@ -1,6 +1,7 @@
 package com.github.livingwithhippos.nullseek.ui.lists
 
 import androidx.compose.runtime.Immutable
+import com.github.livingwithhippos.nullseek.core.data.download.DownloadOrigin
 import com.github.livingwithhippos.nullseek.core.domain.DebridFile
 import com.github.livingwithhippos.nullseek.core.domain.DebridLink
 import com.github.livingwithhippos.nullseek.core.domain.DebridResult
@@ -23,6 +24,8 @@ data class UnlockedFile(
     val fileId: Int? = null,
     /** why the provider refused to unlock it, the url is empty then */
     val error: String? = null,
+    /** where the link comes from, kept by the downloads queued from it */
+    val origin: DownloadOrigin? = null,
 ) {
     val failed: Boolean get() = error != null
 }
@@ -49,6 +52,7 @@ suspend fun unlockOneByOne(
     fetch: suspend (DebridFile) -> DebridResult<DebridLink>,
     onUpdate: (List<UnlockedFile>, Pair<Int, Int>?) -> Unit,
     isStillCurrent: () -> Boolean = { true },
+    origin: (DebridFile) -> DownloadOrigin? = { null },
 ): UnlockOutcome? {
     val retried = targets.map { it.id }.toSet()
     var files = existing.filterNot { it.failed && it.fileId in retried }
@@ -72,6 +76,7 @@ suspend fun unlockOneByOne(
                         streamingPageUrl = result.value.streamingPageUrl,
                         fileType = fileType,
                         fileId = file.id,
+                        origin = origin(file),
                     )
                 }
 

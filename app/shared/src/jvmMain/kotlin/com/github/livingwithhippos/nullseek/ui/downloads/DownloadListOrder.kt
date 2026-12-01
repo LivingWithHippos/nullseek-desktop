@@ -5,8 +5,8 @@ import com.github.livingwithhippos.nullseek.data.repository.DownloadSort
 import com.github.livingwithhippos.nullseek.data.repository.DownloadSortOption
 
 /**
- * Downloads whose file name or folder contains [query], ignoring case. With [titlesOnly] the folder
- * is not checked. A blank query keeps all.
+ * Downloads whose file name, folder or source link contains [query], ignoring case. With
+ * [titlesOnly] only the file name is checked. A blank query keeps all.
  */
 fun filterDownloads(
     items: List<DownloadItem>,
@@ -16,7 +16,14 @@ fun filterDownloads(
     val q = query.trim()
     if (q.isEmpty()) return items
     return items.filter {
-        it.entity.fileName.contains(q, ignoreCase = true) || (!titlesOnly && it.entity.directory.contains(q, ignoreCase = true))
+        it.entity.fileName.contains(q, ignoreCase = true) ||
+            (
+                !titlesOnly &&
+                    (
+                        it.entity.directory.contains(q, ignoreCase = true) ||
+                            it.entity.origin?.sourceLink?.contains(q, ignoreCase = true) == true
+                    )
+            )
     }
 }
 

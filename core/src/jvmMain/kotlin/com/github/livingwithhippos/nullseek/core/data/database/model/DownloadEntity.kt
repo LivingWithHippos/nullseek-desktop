@@ -1,7 +1,9 @@
 package com.github.livingwithhippos.nullseek.core.data.database.model
 
+import androidx.room3.Embedded
 import androidx.room3.Entity
 import androidx.room3.PrimaryKey
+import com.github.livingwithhippos.nullseek.core.data.download.DownloadOrigin
 
 enum class DownloadStatus {
     QUEUED,
@@ -38,6 +40,9 @@ data class DownloadEntity(
     val nameFixed: Boolean = false,
     val createdAt: Long = System.currentTimeMillis(),
     val completedAt: Long? = null,
+    // where the file comes from, null for downloads queued before it was stored
+    @Embedded(prefix = "origin_")
+    val origin: DownloadOrigin? = null,
 ) {
     val downloadStatus: DownloadStatus
         get() = runCatching { DownloadStatus.valueOf(status) }.getOrDefault(DownloadStatus.FAILED)

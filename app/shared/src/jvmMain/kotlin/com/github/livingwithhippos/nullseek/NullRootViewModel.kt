@@ -37,6 +37,14 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.delay
 import com.github.livingwithhippos.nullseek.core.data.download.DownloadManager
+import com.github.livingwithhippos.nullseek.core.data.download.DownloadOrigin
+import com.github.livingwithhippos.nullseek.core.domain.ItemKind
+import com.github.livingwithhippos.nullseek.core.domain.reason
+import com.github.livingwithhippos.nullseek.platform.showToast
+import com.github.livingwithhippos.nullseek.resources.Res
+import com.github.livingwithhippos.nullseek.resources.download_open_account_removed
+import com.github.livingwithhippos.nullseek.resources.download_open_failed
+import com.github.livingwithhippos.nullseek.resources.download_open_other_account
 import com.github.livingwithhippos.nullseek.core.utils.NetworkMonitor
 import com.github.livingwithhippos.nullseek.core.domain.DebridService
 import org.koin.core.annotation.KoinViewModel
@@ -335,6 +343,56 @@ class NullRootViewModel(
         }
     }
 
+    /**
+     * Opens the debrid item a download comes from, if it belongs to the active account.
+     * [onOpened] runs once the item is selected, to navigate to Lists.
+     */
+    fun openOrigin(
+        origin: DownloadOrigin,
+        onOpened: () -> Unit,
+    ) {
+        val kind = origin.kind ?: return
+        val itemId = origin.itemId ?: return
+        viewModelScope.launch {
+            val active = debridProvider.active.value
+            if (active == null || origin.accountId != active.provider.id) {
+                val account = origin.accountId?.let { providerRepository.getById(it) }
+                if (account == null) {
+                    showToast(Res.string.download_open_account_removed)
+                } else {
+                    showToast(Res.string.download_open_other_account, account.name)
+                }
+                return@launch
+            }
+            val service = active.service
+            val result: DebridResult<Any> =
+                when (kind) {
+                    ItemKind.TORRENT -> service.torrent(itemId)
+                    ItemKind.WEB -> service.web(itemId)
+                    ItemKind.USENET -> service.usenet(itemId)
+                }
+            when (result) {
+                is DebridResult.Err -> showToast(Res.string.download_open_failed, result.error.reason())
+                is DebridResult.Ok -> {
+                    val item = result.value
+                    _uiState.value =
+                        _uiState.value.copy(
+                            selectedTorrent = item as? DebridTorrent,
+                            selectedWeb = (item as? DebridDownload)?.takeIf { kind == ItemKind.WEB },
+                            selectedUsenet = (item as? DebridDownload)?.takeIf { kind == ItemKind.USENET },
+                            requestedListTab = kind,
+                        )
+                    onOpened()
+                }
+            }
+        }
+    }
+
+    /** The Lists screen switched to [NullRootUiState.requestedListTab]. */
+    fun consumeListTab() {
+        _uiState.value = _uiState.value.copy(requestedListTab = null)
+    }
+
     fun closeDetails() {
         _uiState.value =
             _uiState.value.copy(
@@ -445,4 +503,6 @@ data class NullRootUiState(
     val tokenInvalid: Boolean = false,
     /** the last account load failed because the provider could not be reached */
     val networkError: Boolean = false,
+    /** the Lists tab to show, set when an item is opened from elsewhere (Downloads) */
+    val requestedListTab: ItemKind? = null,
 )

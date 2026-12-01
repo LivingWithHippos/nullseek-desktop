@@ -111,6 +111,8 @@ fun NullSeekDesktopApp(
                         loadWebDetails = { webDownload -> viewModel.loadWebDetails(webDownload, false) },
                         loadUsenetDetails = { usenetDownload -> viewModel.loadUsenetDetails(usenetDownload, false) },
                         closeDetails = { viewModel.closeDetails() },
+                        openOrigin = { origin, onOpened -> viewModel.openOrigin(origin, onOpened) },
+                        consumeListTab = { viewModel.consumeListTab() },
                     )
                     QuitConfirmation(
                         closeRequested = closeRequested,

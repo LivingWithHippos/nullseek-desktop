@@ -652,6 +652,7 @@ private fun UsenetDownloadLinkCard(
                     url = result.url,
                     fileName = displayTitle.takeUnless { result.isZipped },
                     primary = !isMedia,
+                    origin = result.origin,
                 )
 
                 Row(

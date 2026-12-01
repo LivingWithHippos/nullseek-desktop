@@ -39,6 +39,8 @@ import com.github.livingwithhippos.nullseek.ui.home.HomeScreen
 import com.github.livingwithhippos.nullseek.ui.lists.ListsScreen
 import com.github.livingwithhippos.nullseek.ui.navigation.NEW_DOWNLOAD_DESTINATION
 import com.github.livingwithhippos.nullseek.ui.navigation.NavigationActions
+import com.github.livingwithhippos.nullseek.ui.navigation.TOP_LEVEL_DESTINATIONS
+import com.github.livingwithhippos.nullseek.core.data.download.DownloadOrigin
 import com.github.livingwithhippos.nullseek.ui.navigation.NullNavigationWrapper
 import com.github.livingwithhippos.nullseek.ui.navigation.Route
 import com.github.livingwithhippos.nullseek.ui.navigation.SETTINGS_DESTINATION
@@ -71,6 +73,8 @@ fun NullSeekApp(
     loadUsenetDetails: (usenetDownload: DebridDownload) -> Unit,
     closeDetails: () -> Unit,
     reloadProviders: () -> Unit = {},
+    openOrigin: (origin: DownloadOrigin, onOpened: () -> Unit) -> Unit = { _, _ -> },
+    consumeListTab: () -> Unit = {},
     viewmodel: NullViewModel = koinViewModel<NullViewModel>(),
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
@@ -148,6 +152,10 @@ fun NullSeekApp(
                 },
                 closeDetails = closeDetails,
                 reloadProviders = reloadProviders,
+                openOrigin = { origin ->
+                    openOrigin(origin) { navigationActions.navigateTo(TOP_LEVEL_DESTINATIONS.first { it.route == Route.Lists }) }
+                },
+                consumeListTab = consumeListTab,
             )
         }
     }
@@ -167,6 +175,8 @@ private fun NullNavHost(
     showNewDownload: () -> Unit,
     closeDetails: () -> Unit,
     reloadProviders: () -> Unit,
+    openOrigin: (DownloadOrigin) -> Unit,
+    consumeListTab: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val reduceMotion = LocalReduceMotion.current
@@ -200,6 +210,7 @@ private fun NullNavHost(
                 closeDetails = closeDetails,
                 onNewDownload = showNewDownload,
                 showSettings = showSettings,
+                consumeListTab = consumeListTab,
             )
         }
         composable<Route.Search> {
@@ -216,7 +227,7 @@ private fun NullNavHost(
             )
         }
         composable<Route.Downloads> {
-            DownloadsScreen()
+            DownloadsScreen(onOpenOrigin = openOrigin)
         }
         composable<Route.Settings> {
             SettingsScreen(

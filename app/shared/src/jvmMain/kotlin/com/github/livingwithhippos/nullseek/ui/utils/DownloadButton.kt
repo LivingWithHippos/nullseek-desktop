@@ -1,5 +1,6 @@
 package com.github.livingwithhippos.nullseek.ui.utils
 
+import com.github.livingwithhippos.nullseek.core.data.download.DownloadOrigin
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -54,6 +55,8 @@ fun DownloadButton(
     modifier: Modifier = Modifier,
     size: Long? = null,
     primary: Boolean = true,
+    // where the link comes from, kept by the download
+    origin: DownloadOrigin? = null,
 ) {
     val manager = koinInject<DownloadManager>()
     val preferences = koinInject<PreferencesRepository>()
@@ -66,7 +69,7 @@ fun DownloadButton(
         val suggested = sanitizeFileName(fileName?.takeIf { it.isNotBlank() } ?: nameFromUrl(url))
         scope.launch {
             val target = pickSaveFile(saveTitle, suggested) ?: return@launch
-            manager.enqueue(url, fileName = target.name, size = size, directory = target.parent)
+            manager.enqueue(url, fileName = target.name, size = size, directory = target.parent, origin = origin)
             showToast(Res.string.download_added)
         }
     }
@@ -77,7 +80,7 @@ fun DownloadButton(
             return
         }
         scope.launch {
-            manager.enqueue(url, fileName = fileName, size = size)
+            manager.enqueue(url, fileName = fileName, size = size, origin = origin)
             showToast(Res.string.download_added)
         }
     }
@@ -137,7 +140,7 @@ fun DownloadAllButtons(
 
     fun queueAll(directory: File?) {
         scope.launch {
-            downloadable.forEach { manager.enqueue(it.url, fileName = it.name, size = it.size, directory = directory?.path) }
+            downloadable.forEach { manager.enqueue(it.url, fileName = it.name, size = it.size, directory = directory?.path, origin = it.origin) }
             showToast(Res.string.downloads_added, downloadable.size)
         }
     }

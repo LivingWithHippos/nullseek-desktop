@@ -66,6 +66,11 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.github.livingwithhippos.nullseek.core.data.database.model.DownloadStatus
 import com.github.livingwithhippos.nullseek.core.data.download.DownloadItem
+import com.github.livingwithhippos.nullseek.core.data.download.DownloadOrigin
+import com.github.livingwithhippos.nullseek.utils.setClipboardText
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Link
 import com.github.livingwithhippos.nullseek.platform.pickSaveFile
 import com.github.livingwithhippos.nullseek.platform.showToast
 import com.github.livingwithhippos.nullseek.resources.*
@@ -79,6 +84,8 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 fun DownloadsScreen(
     modifier: Modifier = Modifier,
+    // opens the debrid item a download comes from in Lists
+    onOpenOrigin: (DownloadOrigin) -> Unit = {},
     viewModel: DownloadsViewModel = koinViewModel(),
 ) {
     val downloads by viewModel.downloads.collectAsStateWithLifecycle()
@@ -164,14 +171,15 @@ fun DownloadsScreen(
                         )
                     }
                 }
-                section(Res.string.downloads_section_active, shown.filter { it.status == DownloadStatus.RUNNING }, viewModel, changeDestination)
+                section(Res.string.downloads_section_active, shown.filter { it.status == DownloadStatus.RUNNING }, viewModel, changeDestination, onOpenOrigin)
                 section(
                     Res.string.downloads_section_waiting,
                     shown.filter { it.status == DownloadStatus.QUEUED || it.status == DownloadStatus.PAUSED },
                     viewModel,
                     changeDestination,
+                    onOpenOrigin,
                 )
-                section(Res.string.downloads_section_finished, shown.filter { it.status.isFinished }, viewModel, changeDestination)
+                section(Res.string.downloads_section_finished, shown.filter { it.status.isFinished }, viewModel, changeDestination, onOpenOrigin)
             }
         }
     }
@@ -182,6 +190,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.section(
     items: List<DownloadItem>,
     viewModel: DownloadsViewModel,
     changeDestination: (DownloadItem) -> Unit,
+    onOpenOrigin: (DownloadOrigin) -> Unit,
 ) {
     if (items.isEmpty()) return
     item(key = "header-${title.key}") {
@@ -201,6 +210,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.section(
             onCancel = { viewModel.cancel(item.id) },
             onRemove = { deleteFile -> viewModel.remove(item.id, deleteFile) },
             onChangeDestination = { changeDestination(item) },
+            onOpenOrigin = item.entity.origin?.takeIf { it.canOpen }?.let { origin -> { onOpenOrigin(origin) } },
         )
     }
 }
@@ -239,6 +249,7 @@ private fun DownloadRow(
     onCancel: () -> Unit,
     onRemove: (deleteFile: Boolean) -> Unit,
     onChangeDestination: () -> Unit,
+    onOpenOrigin: (() -> Unit)?,
 ) {
     val status = item.status
     val missingText = stringResource(Res.string.download_file_missing)
@@ -290,7 +301,7 @@ private fun DownloadRow(
                 if (!status.isFinished) {
                     RowAction(Icons.Default.Close, Res.string.download_cancel, onCancel)
                 }
-                OverflowMenu(item, onRemove, onChangeDestination)
+                OverflowMenu(item, onRemove, onChangeDestination, onOpenOrigin)
             }
 
             if (!status.isFinished || status == DownloadStatus.FAILED) {
@@ -477,13 +488,44 @@ private fun OverflowMenu(
     item: DownloadItem,
     onRemove: (deleteFile: Boolean) -> Unit,
     onChangeDestination: () -> Unit,
+    onOpenOrigin: (() -> Unit)?,
 ) {
     var expanded by remember { mutableStateOf(false) }
+    val linkCopied = stringResource(Res.string.search_detail_link_copied)
+    val sourceLink = item.entity.origin?.sourceLink
+
+    fun copy(text: String) {
+        expanded = false
+        setClipboardText(text)
+        showToast(linkCopied)
+    }
     Box {
         IconButton(onClick = { expanded = true }) {
             Icon(Icons.Default.MoreVert, contentDescription = stringResource(Res.string.download_more_options))
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            if (onOpenOrigin != null) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(Res.string.download_open_item)) },
+                    leadingIcon = { Icon(Icons.AutoMirrored.Filled.List, contentDescription = null) },
+                    onClick = {
+                        expanded = false
+                        onOpenOrigin()
+                    },
+                )
+            }
+            if (sourceLink != null) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(Res.string.download_copy_source)) },
+                    leadingIcon = { Icon(Icons.Default.Link, contentDescription = null) },
+                    onClick = { copy(sourceLink) },
+                )
+            }
+            DropdownMenuItem(
+                text = { Text(stringResource(Res.string.download_copy_link)) },
+                leadingIcon = { Icon(Icons.Default.ContentCopy, contentDescription = null) },
+                onClick = { copy(item.entity.url) },
+            )
             if (item.canChangeDestination) {
                 DropdownMenuItem(
                     text = { Text(stringResource(Res.string.download_change_destination)) },

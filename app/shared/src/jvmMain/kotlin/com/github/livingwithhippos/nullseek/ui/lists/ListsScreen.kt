@@ -1,5 +1,7 @@
 package com.github.livingwithhippos.nullseek.ui.lists
 
+import androidx.compose.runtime.LaunchedEffect
+import com.github.livingwithhippos.nullseek.core.domain.ItemKind
 import org.jetbrains.compose.resources.DrawableResource
 
 import androidx.compose.foundation.layout.Box
@@ -60,6 +62,7 @@ fun ListsScreen(
     uiState: NullRootUiState,
     onNewDownload: () -> Unit = {},
     showSettings: () -> Unit = {},
+    consumeListTab: () -> Unit = {},
     viewModel: ListsViewModel = koinViewModel()
 ) {
     val torrentFlow: Flow<PagingData<DebridTorrent>> = viewModel.torrentsPagingFlow
@@ -73,6 +76,17 @@ fun ListsScreen(
     // todo: decide if we should use a second navController instead, we'd have a separate backstack
     val startDestination = Destination.TORRENTS
     var selectedDestination by rememberSaveable { mutableIntStateOf(startDestination.ordinal) }
+    // an item opened from Downloads picks its tab
+    LaunchedEffect(uiState.requestedListTab) {
+        val requested = uiState.requestedListTab ?: return@LaunchedEffect
+        selectedDestination =
+            when (requested) {
+                ItemKind.TORRENT -> Destination.TORRENTS
+                ItemKind.WEB -> Destination.WEB
+                ItemKind.USENET -> Destination.USENET
+            }.ordinal
+        consumeListTab()
+    }
     val capabilities by viewModel.capabilities.collectAsState()
     // usenet is hidden on providers without it
     val destinations =

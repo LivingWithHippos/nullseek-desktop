@@ -25,13 +25,14 @@ import com.github.livingwithhippos.nullseek.core.data.database.model.StremioAddo
         ImdbFavouriteEntity::class,
         DownloadEntity::class,
     ],
-    version = 3,
+    version = 4,
     exportSchema = true,
     // the builder falls back to destructive migrations: every version bump needs a migration here,
     // or saved providers, services and addons are wiped
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
+        AutoMigration(from = 3, to = 4),
     ],
 )
 abstract class NullDatabase : RoomDatabase() {

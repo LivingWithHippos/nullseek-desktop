@@ -3,6 +3,7 @@ package com.github.livingwithhippos.nullseek.ui.downloads
 import com.github.livingwithhippos.nullseek.core.data.database.model.DownloadEntity
 import com.github.livingwithhippos.nullseek.core.data.database.model.DownloadStatus
 import com.github.livingwithhippos.nullseek.core.data.download.DownloadItem
+import com.github.livingwithhippos.nullseek.core.data.download.DownloadOrigin
 import com.github.livingwithhippos.nullseek.data.repository.DownloadSort
 import com.github.livingwithhippos.nullseek.data.repository.DownloadSortOption
 import kotlin.test.Test
@@ -48,6 +49,16 @@ class DownloadListOrderTest {
         assertEquals(listOf(2L), ids(filterDownloads(all, "media")))
         assertEquals(all, filterDownloads(all, "   "))
         assertEquals(emptyList(), filterDownloads(all, "nothing"))
+    }
+
+    @Test
+    fun filterMatchesTheSourceLinkUnlessTitlesOnly() {
+        val sourced = item(5, "epsilon.mkv", created = 50).let {
+            it.copy(entity = it.entity.copy(origin = DownloadOrigin(sourceLink = "magnet:?xt=urn:btih:FEEDBEEF")))
+        }
+        val list = all + sourced
+        assertEquals(listOf(5L), ids(filterDownloads(list, "feedbeef")))
+        assertEquals(emptyList(), filterDownloads(list, "feedbeef", titlesOnly = true))
     }
 
     @Test

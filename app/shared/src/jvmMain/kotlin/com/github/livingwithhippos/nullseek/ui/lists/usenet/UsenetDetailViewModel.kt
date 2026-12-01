@@ -1,5 +1,8 @@
 package com.github.livingwithhippos.nullseek.ui.lists.usenet
 
+import com.github.livingwithhippos.nullseek.ui.lists.downloadOrigin
+import com.github.livingwithhippos.nullseek.core.domain.ItemKind
+import com.github.livingwithhippos.nullseek.core.data.download.DownloadOrigin
 import com.github.livingwithhippos.nullseek.platform.text
 
 import androidx.lifecycle.ViewModel
@@ -53,6 +56,8 @@ data class DownloadLinkResult(
     val streamingPageUrl: String? = null,
     // the link includes the API token and must not be shared (TorBox)
     val containsToken: Boolean = true,
+    // where the link comes from, kept by the downloads queued from it
+    val origin: DownloadOrigin? = null,
 )
 
 data class PendingDownload(
@@ -364,6 +369,7 @@ class UsenetDetailViewModel(
                                 fileType = fileType,
                                 streamingPageUrl = link.streamingPageUrl,
                                 containsToken = service.capabilities.linksContainToken,
+                                origin = item.downloadOrigin(ItemKind.USENET, accountId, fileId, zip),
                             ),
                     )
             } else if (response is DebridResult.Err) {
@@ -392,6 +398,7 @@ class UsenetDetailViewModel(
                         _uiState.value = _uiState.value.copy(unlockedFiles = files, unlockProgress = progress)
                     },
                     isStillCurrent = { isCurrentAccount(accountId) && _uiState.value.usenet?.id == item.id },
+                    origin = { file -> item.downloadOrigin(ItemKind.USENET, accountId, file.id, zip = false) },
                 )
             if (outcome == null) {
                 _uiState.value = _uiState.value.copy(unlockProgress = null)

@@ -333,6 +333,7 @@ private fun UnlockedFileRow(
                     streamingPageUrl = file.streamingPageUrl,
                     defaultPlayer = defaultPlayer,
                     onPlay = { onPlay(file.url) },
+                    origin = file.origin,
                 )
             }
         }

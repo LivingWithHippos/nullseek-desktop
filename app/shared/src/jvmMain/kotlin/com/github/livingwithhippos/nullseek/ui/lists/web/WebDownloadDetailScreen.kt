@@ -654,6 +654,7 @@ private fun WebDownloadLinkCard(
                     url = result.url,
                     fileName = displayTitle.takeUnless { result.isZipped },
                     primary = !isMedia,
+                    origin = result.origin,
                 )
 
                 Row(

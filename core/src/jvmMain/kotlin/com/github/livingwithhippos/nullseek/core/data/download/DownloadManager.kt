@@ -3,6 +3,9 @@ package com.github.livingwithhippos.nullseek.core.data.download
 import com.github.livingwithhippos.nullseek.core.data.database.dao.DownloadDao
 import com.github.livingwithhippos.nullseek.core.data.database.model.DownloadEntity
 import com.github.livingwithhippos.nullseek.core.data.database.model.DownloadStatus
+import com.github.livingwithhippos.nullseek.core.domain.DebridError
+import com.github.livingwithhippos.nullseek.core.domain.DebridResult
+import com.github.livingwithhippos.nullseek.core.domain.reason
 import com.github.livingwithhippos.nullseek.data.repository.DownloadSettings
 import java.io.File
 import java.io.FileOutputStream
@@ -88,6 +91,8 @@ class DownloadFailure(
 ) : Exception(message)
 
 const val LINK_EXPIRED_MESSAGE = "Link expired or invalid, generate it again"
+const val RENEWING_LINK_MESSAGE = "Getting a new link…"
+const val RENEW_FAILED_PREFIX = "Couldn't get a new link: "
 
 /**
  * Downloads files with OkHttp, one connection per file, resuming with HTTP Range requests.
@@ -99,6 +104,8 @@ class DownloadManager(
     private val reconnections: Flow<Unit> = emptyFlow(),
     private val client: OkHttpClient = defaultDownloadClient(),
     private val retryDelaysMillis: List<Long> = listOf(5_000, 15_000, 30_000),
+    // generates a new link for downloads whose link expired, see [retry]
+    private val linkRenewer: LinkRenewer? = null,
     dispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + dispatcher)
@@ -155,12 +162,14 @@ class DownloadManager(
     /**
      * Queues [url]. [fileName] comes from the provider or the user and is kept; without it the
      * server's Content-Disposition or the URL is used. [directory] null means the default folder.
+     * [origin] is where the link comes from, used to open the item again and to renew the link.
      */
     suspend fun enqueue(
         url: String,
         fileName: String? = null,
         size: Long? = null,
         directory: String? = null,
+        origin: DownloadOrigin? = null,
     ): Long {
         val dir = File(directory ?: currentSettings.first().effectiveDirectory).absoluteFile
         val name = sanitizeFileName(fileName?.takeIf { it.isNotBlank() } ?: nameFromUrl(url))
@@ -174,6 +183,7 @@ class DownloadManager(
                         directory = dir.path,
                         totalBytes = size?.takeIf { it > 0 },
                         nameFixed = !fileName.isNullOrBlank(),
+                        origin = origin,
                     ),
                 )
             }
@@ -216,14 +226,69 @@ class DownloadManager(
         }
     }
 
+    /**
+     * Queues a failed or cancelled download again. When it failed because the link expired and its
+     * origin is known, a new link is requested first and the download resumes from the partial file.
+     */
     suspend fun retry(id: Long) {
         val row = dao.get(id) ?: return
+        if (row.downloadStatus == DownloadStatus.FAILED && needsNewLink(row.error)) {
+            val origin = row.origin
+            val renewer = linkRenewer
+            if (origin != null && origin.canRenew && renewer != null) {
+                renewLink(row, origin, renewer)
+                return
+            }
+        }
         if (row.downloadStatus == DownloadStatus.CANCELLED) {
             dao.update(row.copy(status = DownloadStatus.QUEUED.name, error = null, downloadedBytes = 0))
         } else {
             dao.setStatus(id, DownloadStatus.QUEUED.name)
         }
         wake()
+    }
+
+    // also after a failed or interrupted renewal, so Retry tries again
+    private fun needsNewLink(error: String?): Boolean =
+        error == LINK_EXPIRED_MESSAGE || error == RENEWING_LINK_MESSAGE || error?.startsWith(RENEW_FAILED_PREFIX) == true
+
+    private suspend fun renewLink(
+        row: DownloadEntity,
+        origin: DownloadOrigin,
+        renewer: LinkRenewer,
+    ) {
+        dao.update(row.copy(error = RENEWING_LINK_MESSAGE))
+        val result =
+            try {
+                renewer.renew(origin)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                DebridResult.Err(DebridError.Network(e))
+            }
+        // the row may have been removed or changed while waiting
+        val current = dao.get(row.id) ?: return
+        if (current.downloadStatus != DownloadStatus.FAILED) return
+        when (result) {
+            is DebridResult.Ok -> {
+                logcat(LogPriority.INFO) { "renewed the link of download ${row.id}" }
+                // a new link may point to another server, its validators would not match
+                dao.update(
+                    current.copy(
+                        url = result.value,
+                        status = DownloadStatus.QUEUED.name,
+                        error = null,
+                        networkError = false,
+                        etag = null,
+                        lastModified = null,
+                    ),
+                )
+                wake()
+            }
+            is DebridResult.Err -> {
+                dao.update(current.copy(error = RENEW_FAILED_PREFIX + result.error.reason()))
+            }
+        }
     }
 
     /** Stops the download and deletes its partial file. */

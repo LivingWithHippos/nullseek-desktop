@@ -1,5 +1,6 @@
 package com.github.livingwithhippos.nullseek.ui.utils
 
+import com.github.livingwithhippos.nullseek.core.data.download.DownloadOrigin
 import com.github.livingwithhippos.nullseek.data.model.ExternalService
 import com.github.livingwithhippos.nullseek.ui.theme.Button
 import com.github.livingwithhippos.nullseek.ui.theme.OutlinedButton
@@ -187,6 +188,7 @@ fun DownloadLinkActions(
     size: Long? = null,
     // null lets the server name the file, e.g. zips
     downloadFileName: String? = title,
+    origin: DownloadOrigin? = null,
 ) {
     // Real-Debrid marks streamable links even when the title has no media extension
     val isMedia = isStreamableOrSubtitle(title) || streamingPageUrl != null
@@ -225,7 +227,7 @@ fun DownloadLinkActions(
             }
         }
 
-        DownloadButton(url = url, fileName = downloadFileName, size = size, primary = !isMedia)
+        DownloadButton(url = url, fileName = downloadFileName, size = size, primary = !isMedia, origin = origin)
 
         Row(
             modifier = Modifier.fillMaxWidth(),

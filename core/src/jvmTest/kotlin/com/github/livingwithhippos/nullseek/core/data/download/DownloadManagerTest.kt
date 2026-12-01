@@ -5,6 +5,10 @@ import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.github.livingwithhippos.nullseek.core.data.database.NullDatabase
 import com.github.livingwithhippos.nullseek.core.data.database.model.DownloadEntity
 import com.github.livingwithhippos.nullseek.core.data.database.model.DownloadStatus
+import com.github.livingwithhippos.nullseek.core.domain.DebridError
+import com.github.livingwithhippos.nullseek.core.domain.DebridResult
+import com.github.livingwithhippos.nullseek.core.domain.ItemKind
+import com.github.livingwithhippos.nullseek.core.domain.ProviderKind
 import com.github.livingwithhippos.nullseek.data.repository.DownloadSettings
 import java.io.File
 import java.nio.file.Files
@@ -38,7 +42,11 @@ private class FileDispatcher(
     var contentDisposition: String? = null,
     val script: ArrayDeque<MockResponse> = ArrayDeque(),
 ) : Dispatcher() {
+    // path and Range header of each request
+    val requests = java.util.concurrent.CopyOnWriteArrayList<Pair<String, String?>>()
+
     override fun dispatch(request: RecordedRequest): MockResponse {
+        requests += request.url.encodedPath to request.headers["Range"]
         script.removeFirstOrNull()?.let { return it }
         val range = request.headers["Range"]?.removePrefix("bytes=")?.substringBefore('-')?.toLongOrNull()
         val builder = MockResponse.Builder().addHeader("ETag", "\"v1\"")
@@ -88,12 +96,23 @@ class DownloadManagerTest {
         dir.deleteRecursively()
     }
 
-    private fun manager() =
+    private fun manager(linkRenewer: LinkRenewer? = null) =
         DownloadManager(
             dao = db.download(),
             settings = settings,
             retryDelaysMillis = listOf(50, 50),
+            linkRenewer = linkRenewer,
         ).also { managers += it }
+
+    private val torrentOrigin =
+        DownloadOrigin(
+            sourceLink = "magnet:?xt=urn:btih:abc",
+            accountId = 1,
+            provider = ProviderKind.TORBOX,
+            kind = ItemKind.TORRENT,
+            itemId = "42",
+            fileId = 3,
+        )
 
     private val dao get() = db.download()
 
@@ -341,5 +360,89 @@ class DownloadManagerTest {
             assertEquals(DownloadStatus.QUEUED, dao.get(second)!!.downloadStatus)
             dispatcher.throttle = false
             awaitStatus(second, DownloadStatus.COMPLETED)
+        }
+
+    @Test
+    fun enqueueKeepsTheOrigin() =
+        runBlocking<Unit> {
+            val manager = manager()
+            val id = manager.enqueue(url(), fileName = "o.bin", origin = torrentOrigin)
+            assertEquals(torrentOrigin, dao.get(id)!!.origin)
+            val plain = manager.enqueue(url(), fileName = "p.bin")
+            assertNull(dao.get(plain)!!.origin)
+        }
+
+    @Test
+    fun retryRenewsAnExpiredLink() =
+        runBlocking<Unit> {
+            dispatcher.script += MockResponse.Builder().code(410).build()
+            val asked = mutableListOf<DownloadOrigin>()
+            val manager = manager { origin -> asked += origin; DebridResult.Ok(url("renewed.bin")) }
+            manager.start()
+            val id = manager.enqueue(url(), fileName = "r.bin", origin = torrentOrigin)
+            assertEquals(LINK_EXPIRED_MESSAGE, awaitStatus(id, DownloadStatus.FAILED).error)
+            manager.retry(id)
+            val row = awaitStatus(id, DownloadStatus.COMPLETED)
+            assertEquals(listOf(torrentOrigin), asked)
+            assertEquals(url("renewed.bin"), row.url)
+            assertEquals("/d/renewed.bin", dispatcher.requests.last().first)
+            assertContentEquals(dispatcher.data, File(dir, "r.bin").readBytes())
+        }
+
+    @Test
+    fun aRenewedLinkResumesThePartialFile() =
+        runBlocking<Unit> {
+            dispatcher.throttle = true
+            val manager = manager { DebridResult.Ok(url("renewed.bin")) }
+            manager.start()
+            val id = manager.enqueue(url(), fileName = "partial.bin", origin = torrentOrigin)
+            withTimeout(10_000) {
+                while ((manager.liveProgress.value[id]?.downloadedBytes ?: 0) < 100_000) delay(20)
+            }
+            manager.pause(id)
+            val kept = dao.get(id)!!.downloadedBytes
+            assertTrue(kept > 0)
+            dispatcher.throttle = false
+            dispatcher.script += MockResponse.Builder().code(403).build()
+            manager.resume(id)
+            assertEquals(LINK_EXPIRED_MESSAGE, awaitStatus(id, DownloadStatus.FAILED).error)
+            manager.retry(id)
+            awaitStatus(id, DownloadStatus.COMPLETED)
+            assertEquals("/d/renewed.bin" to "bytes=$kept-", dispatcher.requests.last())
+            assertContentEquals(dispatcher.data, File(dir, "partial.bin").readBytes())
+        }
+
+    @Test
+    fun aFailedRenewalKeepsTheDownloadFailed() =
+        runBlocking<Unit> {
+            dispatcher.script += MockResponse.Builder().code(404).build()
+            var result: DebridResult<String> = DebridResult.Err(DebridError.NotFound)
+            val manager = manager { result }
+            manager.start()
+            val id = manager.enqueue(url(), fileName = "f.bin", origin = torrentOrigin)
+            awaitStatus(id, DownloadStatus.FAILED)
+            manager.retry(id)
+            val row = dao.get(id)!!
+            assertEquals(DownloadStatus.FAILED, row.downloadStatus)
+            assertEquals(RENEW_FAILED_PREFIX + "Not found", row.error)
+            // Retry tries to renew again
+            result = DebridResult.Ok(url("later.bin"))
+            manager.retry(id)
+            awaitStatus(id, DownloadStatus.COMPLETED)
+        }
+
+    @Test
+    fun retryWithoutAnOriginUsesTheSameLink() =
+        runBlocking<Unit> {
+            dispatcher.script += MockResponse.Builder().code(410).build()
+            var renewals = 0
+            val manager = manager { renewals++; DebridResult.Ok(url("other.bin")) }
+            manager.start()
+            val id = manager.enqueue(url(), fileName = "same.bin")
+            awaitStatus(id, DownloadStatus.FAILED)
+            manager.retry(id)
+            val row = awaitStatus(id, DownloadStatus.COMPLETED)
+            assertEquals(0, renewals)
+            assertEquals(url(), row.url)
         }
 }
