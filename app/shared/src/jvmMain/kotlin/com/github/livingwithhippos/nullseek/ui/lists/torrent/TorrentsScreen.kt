@@ -3,6 +3,7 @@ package com.github.livingwithhippos.nullseek.ui.lists.torrent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,7 +21,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import com.github.livingwithhippos.nullseek.ui.lists.utils.RefreshListButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -108,21 +109,29 @@ private fun TorrentsScreen(
             .padding(horizontal = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        FindBar(
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = 600.dp)
                 .padding(top = 8.dp),
-            query = query,
-            onQueryChange = onQueryChange,
-            matchCount = find.matches.size,
-            position = find.position,
-            onPrevious = { find.onMove(-1) },
-            onNext = { find.onMove(1) },
-        )
-    PullToRefreshBox(
-        isRefreshing = lazyPagingItems.loadState.refresh is LoadState.Loading,
-        onRefresh = { lazyPagingItems.refresh() },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            FindBar(
+                modifier = Modifier.weight(1f),
+                query = query,
+                onQueryChange = onQueryChange,
+                matchCount = find.matches.size,
+                position = find.position,
+                onPrevious = { find.onMove(-1) },
+                onNext = { find.onMove(1) },
+            )
+            Spacer(modifier = Modifier.width(4.dp))
+            RefreshListButton(
+                isRefreshing = lazyPagingItems.loadState.refresh is LoadState.Loading,
+                onRefresh = { lazyPagingItems.refresh() },
+            )
+        }
+    Box(
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.TopCenter
     ) {
