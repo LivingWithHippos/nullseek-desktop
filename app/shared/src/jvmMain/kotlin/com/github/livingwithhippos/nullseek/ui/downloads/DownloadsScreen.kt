@@ -18,6 +18,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import com.github.livingwithhippos.nullseek.ui.utils.ListScrollbar
+import com.github.livingwithhippos.nullseek.ui.utils.mouseDragScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.ArrowDropDown
@@ -140,12 +143,14 @@ fun DownloadsScreen(
             EmptyDownloads(Modifier.padding(innerPadding))
             return@Scaffold
         }
+        val listState = rememberLazyListState()
         Box(
             modifier = Modifier.fillMaxSize().padding(innerPadding),
             contentAlignment = Alignment.TopCenter,
         ) {
             LazyColumn(
-                modifier = Modifier.widthIn(max = 1100.dp).fillMaxWidth(),
+                state = listState,
+                modifier = Modifier.widthIn(max = 1100.dp).fillMaxWidth().mouseDragScroll(listState),
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -181,6 +186,7 @@ fun DownloadsScreen(
                 )
                 section(Res.string.downloads_section_finished, shown.filter { it.status.isFinished }, viewModel, changeDestination, onOpenOrigin)
             }
+            ListScrollbar(state = listState, modifier = Modifier.align(Alignment.CenterEnd))
         }
     }
 }

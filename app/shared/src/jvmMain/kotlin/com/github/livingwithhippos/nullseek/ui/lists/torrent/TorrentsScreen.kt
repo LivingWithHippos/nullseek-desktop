@@ -22,6 +22,8 @@ import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import com.github.livingwithhippos.nullseek.ui.lists.utils.RefreshListButton
+import com.github.livingwithhippos.nullseek.ui.utils.ScrollableList
+import com.github.livingwithhippos.nullseek.ui.utils.mouseDragScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -135,13 +137,20 @@ private fun TorrentsScreen(
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.TopCenter
     ) {
-        LazyColumn(
+        ScrollableList(
             state = listState,
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = 600.dp),
+        ) {
+        LazyColumn(
+            state = listState,
+            modifier = Modifier
+                .fillMaxSize()
+                .mouseDragScroll(listState),
             verticalArrangement = Arrangement.spacedBy(8.dp),
-            contentPadding = PaddingValues(top = 8.dp, bottom = 88.dp)
+            // room on the right for the scrollbar
+            contentPadding = PaddingValues(top = 8.dp, bottom = 88.dp, end = 12.dp)
         ) {
             items(
                 lazyPagingItems.itemCount, key = lazyPagingItems.itemKey { it.id }) { index ->
@@ -157,6 +166,7 @@ private fun TorrentsScreen(
                 }
             }
             pagingAppendState(lazyPagingItems.loadState.append, lazyPagingItems::retry)
+        }
         }
         PagingRefreshState(lazyPagingItems.loadState.refresh, lazyPagingItems::retry)
     }

@@ -1,5 +1,9 @@
 package com.github.livingwithhippos.nullseek.ui.search
 
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.gestures.Orientation
+import com.github.livingwithhippos.nullseek.ui.utils.ScrollableList
+import com.github.livingwithhippos.nullseek.ui.utils.mouseDragScroll
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.Icons
 import com.github.livingwithhippos.nullseek.platform.showToast
@@ -357,7 +361,12 @@ fun SearchContent(
                                     Text(text = stringResource(Res.string.search_history_clear_all))
                                 }
                             }
-                            LazyColumn(modifier = Modifier.fillMaxSize()) {
+                            val listState1 = rememberLazyListState()
+                            ScrollableList(state = listState1, modifier = Modifier.fillMaxSize()) {
+                            LazyColumn(
+                                state = listState1,
+                                modifier = Modifier.fillMaxSize().mouseDragScroll(listState1),
+                            ) {
                                 items(state.searchHistory, key = { it }) { historyQuery ->
                                     Row(
                                         modifier =
@@ -404,6 +413,7 @@ fun SearchContent(
                                         }
                                     }
                                 }
+                            }
                             }
                         }
                     }
@@ -559,8 +569,11 @@ private fun StremioFavouritesSection(
     onClearAll: () -> Unit,
 ) {
     var confirmClear by remember { mutableStateOf(false) }
+    val listState2 = rememberLazyListState()
+    ScrollableList(state = listState2, modifier = Modifier.fillMaxSize()) {
     LazyColumn(
-        modifier = Modifier.fillMaxSize(),
+        state = listState2,
+        modifier = Modifier.fillMaxSize().mouseDragScroll(listState2),
         contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 88.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -585,6 +598,7 @@ private fun StremioFavouritesSection(
         items(favourites, key = { "fav:${it.imdbId}" }) { title ->
             ImdbTitleCard(item = title, onClick = { onSelectImdbTitle(title) })
         }
+    }
     }
 
     if (confirmClear) {
@@ -715,8 +729,11 @@ private fun StremioTitlesSection(
                 )
             }
         } else {
+            val listState3 = rememberLazyListState()
+            ScrollableList(state = listState3, modifier = Modifier.fillMaxSize()) {
             LazyColumn(
-                modifier = Modifier.fillMaxSize(),
+                state = listState3,
+                modifier = Modifier.fillMaxSize().mouseDragScroll(listState3),
                 contentPadding =
                     PaddingValues(
                         start = 12.dp,
@@ -732,6 +749,7 @@ private fun StremioTitlesSection(
                         onClick = { onSelectImdbTitle(titleItem) },
                     )
                 }
+            }
             }
         }
     }
@@ -971,8 +989,10 @@ private fun StremioEpisodesSection(
             }
         } else {
             val seasons = stremioState.availableSeasons
+            val seasonsState = rememberLazyListState()
             LazyRow(
-                modifier = Modifier.fillMaxWidth(),
+                state = seasonsState,
+                modifier = Modifier.fillMaxWidth().mouseDragScroll(seasonsState, Orientation.Horizontal),
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -997,8 +1017,11 @@ private fun StremioEpisodesSection(
                 }
             }
 
+            val listState4 = rememberLazyListState()
+            ScrollableList(state = listState4, modifier = Modifier.fillMaxSize()) {
             LazyColumn(
-                modifier = Modifier.fillMaxSize(),
+                state = listState4,
+                modifier = Modifier.fillMaxSize().mouseDragScroll(listState4),
                 contentPadding =
                     PaddingValues(
                         start = 12.dp,
@@ -1017,6 +1040,7 @@ private fun StremioEpisodesSection(
                         onClick = { onSelectEpisode(episode) },
                     )
                 }
+            }
             }
         }
     }
@@ -1501,8 +1525,11 @@ private fun StremioStreamsSection(
                 )
             }
         } else {
+            val listState5 = rememberLazyListState()
+            ScrollableList(state = listState5, modifier = Modifier.fillMaxSize()) {
             LazyColumn(
-                modifier = Modifier.fillMaxSize(),
+                state = listState5,
+                modifier = Modifier.fillMaxSize().mouseDragScroll(listState5),
                 contentPadding =
                     PaddingValues(
                         start = 12.dp,
@@ -1518,6 +1545,7 @@ private fun StremioStreamsSection(
                         onClick = { onResultClick(result) },
                     )
                 }
+            }
             }
         }
     }
@@ -1576,8 +1604,11 @@ private fun SearchResultsSection(
                 }
             }
         } else {
+            val listState6 = rememberLazyListState()
+            ScrollableList(state = listState6, modifier = Modifier.fillMaxSize()) {
             LazyColumn(
-                modifier = Modifier.fillMaxSize(),
+                state = listState6,
+                modifier = Modifier.fillMaxSize().mouseDragScroll(listState6),
                 contentPadding =
                     PaddingValues(
                         start = 12.dp,
@@ -1588,6 +1619,7 @@ private fun SearchResultsSection(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 items(state.results) { SearchResultCard(it, onClick = { onResultClick(it) }) }
+            }
             }
         }
     }
