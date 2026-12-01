@@ -28,7 +28,7 @@ import androidx.compose.foundation.lazy.items
 import com.github.livingwithhippos.nullseek.ui.utils.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledTonalButton
+import com.github.livingwithhippos.nullseek.ui.theme.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard

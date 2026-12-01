@@ -3,7 +3,7 @@ package com.github.livingwithhippos.nullseek
 import com.github.livingwithhippos.nullseek.resources.*
 import org.jetbrains.compose.resources.stringResource
 import com.github.livingwithhippos.nullseek.ui.utils.AlertDialog
-import androidx.compose.material3.TextButton
+import com.github.livingwithhippos.nullseek.ui.theme.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize

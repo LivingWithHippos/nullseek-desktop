@@ -7,15 +7,15 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.DriveFileMove
-import androidx.compose.material3.Button
+import com.github.livingwithhippos.nullseek.ui.theme.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilledTonalButton
+import com.github.livingwithhippos.nullseek.ui.theme.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,7 +26,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 import com.github.livingwithhippos.nullseek.core.data.download.DownloadManager
 import com.github.livingwithhippos.nullseek.core.data.download.nameFromUrl
@@ -83,18 +82,15 @@ fun DownloadButton(
         }
     }
 
-    val mainShape = RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp, topEnd = 4.dp, bottomEnd = 4.dp)
-    val arrowShape = RoundedCornerShape(topStart = 4.dp, bottomStart = 4.dp, topEnd = 20.dp, bottomEnd = 20.dp)
-
     Row(modifier = modifier.fillMaxWidth()) {
-        SplitPart(primary, ::download, mainShape, Modifier.weight(1f)) {
+        SplitPart(primary, ::download, Modifier.weight(1f)) {
             Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(6.dp))
             Text(stringResource(Res.string.download))
         }
         Spacer(Modifier.width(2.dp))
         Box {
-            SplitPart(primary, { menuOpen = true }, arrowShape, contentPadding = PaddingValues(horizontal = 10.dp)) {
+            SplitPart(primary, { menuOpen = true }, contentPadding = PaddingValues(horizontal = 10.dp)) {
                 Icon(Icons.Default.ArrowDropDown, contentDescription = stringResource(Res.string.download_more_options))
             }
             DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
@@ -111,25 +107,19 @@ fun DownloadButton(
     }
 }
 
+/** One half of the split button, square like the other buttons of the theme. */
 @Composable
 private fun SplitPart(
     primary: Boolean,
     onClick: () -> Unit,
-    shape: Shape,
     modifier: Modifier = Modifier,
-    contentPadding: PaddingValues? = null,
+    contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
     content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit,
 ) {
     if (primary) {
-        if (contentPadding != null) {
-            Button(onClick = onClick, shape = shape, modifier = modifier, contentPadding = contentPadding, content = content)
-        } else {
-            Button(onClick = onClick, shape = shape, modifier = modifier, content = content)
-        }
-    } else if (contentPadding != null) {
-        FilledTonalButton(onClick = onClick, shape = shape, modifier = modifier, contentPadding = contentPadding, content = content)
+        Button(onClick = onClick, modifier = modifier, contentPadding = contentPadding, content = content)
     } else {
-        FilledTonalButton(onClick = onClick, shape = shape, modifier = modifier, content = content)
+        FilledTonalButton(onClick = onClick, modifier = modifier, contentPadding = contentPadding, content = content)
     }
 }
 
