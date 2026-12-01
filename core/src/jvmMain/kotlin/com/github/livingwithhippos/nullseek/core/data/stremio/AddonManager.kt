@@ -5,6 +5,8 @@ import com.github.livingwithhippos.nullseek.core.data.repository.StremioAddonRep
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.json.Json
+import logcat.LogPriority
+import logcat.logcat
 
 /**
  * Manager for Stremio addon operations
@@ -179,11 +181,11 @@ class AddonManager(
                             }
                         }.onFailure { e ->
                             // Log but continue with other addons
-                            println("Failed to fetch streams from ${addon.name}: ${e.message}")
+                            logcat(LogPriority.WARN) { "Failed to fetch streams from ${addon.name}: ${e.message}" }
                         }
                 } catch (e: Exception) {
                     // Handle parsing errors gracefully
-                    println("Failed to parse addon resources for ${addon.name}: ${e.message}")
+                    logcat(LogPriority.WARN) { "Failed to parse addon resources for ${addon.name}: ${e.message}" }
                 }
             }
 
