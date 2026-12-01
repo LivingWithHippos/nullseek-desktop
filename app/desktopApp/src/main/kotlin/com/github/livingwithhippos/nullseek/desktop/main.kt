@@ -1,5 +1,6 @@
 package com.github.livingwithhippos.nullseek.desktop
 
+import com.github.livingwithhippos.nullseek.platform.FileDialogParent
 import com.github.livingwithhippos.nullseek.core.data.network.DohConfig
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.input.key.Key
@@ -66,6 +67,8 @@ fun main() {
             },
         ) {
             window.minimumSize = java.awt.Dimension(800, 560)
+            // the system file pickers open on top of this window
+            FileDialogParent.window = window
             KoinApplication(configuration = koinConfiguration { modules(appModule(debug = BuildConfig.DEBUG)) }) {
                 Box(
                     Modifier

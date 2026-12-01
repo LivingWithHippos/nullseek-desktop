@@ -98,33 +98,31 @@ fun ProviderSetup(
     var showReferralDialog by remember { mutableStateOf(false) }
 
     val restoreTitle = stringResource(Res.string.app_name)
-    val restoreBackup = {
-        val uri = pickFiles(restoreTitle, listOf("json"), multiple = false).firstOrNull()
-            if (uri != null) {
-                coroutineScope.launch {
-                    val rawJson =
-                        withContext(Dispatchers.IO) {
-                            runCatching {
-                                uri.readText(Charsets.UTF_8)
-                            }.getOrNull()
-                        }
-                    if (rawJson != null) {
-                        viewModel.restoreBackup(rawJson) { success ->
-                            val messageRes =
-                                if (success) {
-                                    onBackupRestored()
-                                    Res.string.backup_restored_success
-                                } else {
-                                    Res.string.backup_restore_failed
-                                }
-                            showToast(messageRes)
-                        }
-                    } else {
-                        showToast(Res.string.backup_restore_failed)
-                    }
+    val restoreBackup: () -> Unit = {
+        coroutineScope.launch {
+            val uri = pickFiles(restoreTitle, listOf("json"), multiple = false).firstOrNull() ?: return@launch
+            val rawJson =
+                withContext(Dispatchers.IO) {
+                    runCatching {
+                        uri.readText(Charsets.UTF_8)
+                    }.getOrNull()
                 }
+            if (rawJson != null) {
+                viewModel.restoreBackup(rawJson) { success ->
+                    val messageRes =
+                        if (success) {
+                            onBackupRestored()
+                            Res.string.backup_restored_success
+                        } else {
+                            Res.string.backup_restore_failed
+                        }
+                    showToast(messageRes)
+                }
+            } else {
+                showToast(Res.string.backup_restore_failed)
             }
         }
+    }
 
     if (showReferralDialog) {
         AlertDialog(

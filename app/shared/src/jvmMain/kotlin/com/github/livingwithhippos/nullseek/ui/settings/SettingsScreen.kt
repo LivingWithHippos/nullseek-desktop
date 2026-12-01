@@ -101,8 +101,8 @@ fun SettingsScreen(
     val backupDialogTitle = stringResource(Res.string.app_name)
 
     fun writeBackup(json: String) {
-        val target = pickSaveFile(backupDialogTitle, defaultBackupFileName()) ?: return
         coroutineScope.launch {
+            val target = pickSaveFile(backupDialogTitle, defaultBackupFileName()) ?: return@launch
             val success =
                 withContext(Dispatchers.IO) {
                     runCatching { target.writeText(json, Charsets.UTF_8) }.isSuccess
@@ -112,8 +112,8 @@ fun SettingsScreen(
     }
 
     fun restoreBackup() {
-        val source = pickFiles(backupDialogTitle, listOf("json"), multiple = false).firstOrNull() ?: return
         coroutineScope.launch {
+            val source = pickFiles(backupDialogTitle, listOf("json"), multiple = false).firstOrNull() ?: return@launch
             val rawJson =
                 withContext(Dispatchers.IO) {
                     runCatching { source.readText(Charsets.UTF_8) }.getOrNull()

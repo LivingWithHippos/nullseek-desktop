@@ -1,5 +1,7 @@
 package com.github.livingwithhippos.nullseek.ui.downloads
 
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.material3.Checkbox
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.selection.toggleable
@@ -89,6 +91,12 @@ fun DownloadsScreen(
     val finished = downloads.filter { it.status.isFinished }
     val shown = remember(downloads, query, titlesOnly, sort) { sortDownloads(filterDownloads(downloads, query, titlesOnly), sort) }
     val saveAsTitle = stringResource(Res.string.download_save_as)
+    val pickerScope = rememberCoroutineScope()
+    val changeDestination: (DownloadItem) -> Unit = { item ->
+        pickerScope.launch {
+            pickSaveFile(saveAsTitle, item.entity.fileName)?.let { viewModel.changeDestination(item.id, it) }
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -156,14 +164,14 @@ fun DownloadsScreen(
                         )
                     }
                 }
-                section(Res.string.downloads_section_active, shown.filter { it.status == DownloadStatus.RUNNING }, viewModel, saveAsTitle)
+                section(Res.string.downloads_section_active, shown.filter { it.status == DownloadStatus.RUNNING }, viewModel, changeDestination)
                 section(
                     Res.string.downloads_section_waiting,
                     shown.filter { it.status == DownloadStatus.QUEUED || it.status == DownloadStatus.PAUSED },
                     viewModel,
-                    saveAsTitle,
+                    changeDestination,
                 )
-                section(Res.string.downloads_section_finished, shown.filter { it.status.isFinished }, viewModel, saveAsTitle)
+                section(Res.string.downloads_section_finished, shown.filter { it.status.isFinished }, viewModel, changeDestination)
             }
         }
     }
@@ -173,7 +181,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.section(
     title: StringResource,
     items: List<DownloadItem>,
     viewModel: DownloadsViewModel,
-    saveAsTitle: String,
+    changeDestination: (DownloadItem) -> Unit,
 ) {
     if (items.isEmpty()) return
     item(key = "header-${title.key}") {
@@ -192,9 +200,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.section(
             onRetry = { viewModel.retry(item.id) },
             onCancel = { viewModel.cancel(item.id) },
             onRemove = { deleteFile -> viewModel.remove(item.id, deleteFile) },
-            onChangeDestination = {
-                pickSaveFile(saveAsTitle, item.entity.fileName)?.let { viewModel.changeDestination(item.id, it) }
-            },
+            onChangeDestination = { changeDestination(item) },
         )
     }
 }

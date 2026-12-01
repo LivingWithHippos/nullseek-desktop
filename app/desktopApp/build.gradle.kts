@@ -35,7 +35,8 @@ compose.desktop {
             vendor = "LivingWithHippos"
             // from suggestRuntimeModules, plus: java.desktop (AWT, clipboard, file dialogs),
             // java.sql (sqlite driver), jdk.crypto.ec (TLS with EC certificates),
-            // java.naming (logback, DNS lookups)
+            // java.naming (logback, DNS lookups), jdk.security.auth (dbus-java reads the user id
+            // to log in to the session bus, for the file pickers of the XDG portal)
             modules(
                 "java.desktop",
                 "java.instrument",
@@ -44,6 +45,7 @@ compose.desktop {
                 "java.net.http",
                 "java.sql",
                 "jdk.crypto.ec",
+                "jdk.security.auth",
                 "jdk.unsupported",
             )
             linux {

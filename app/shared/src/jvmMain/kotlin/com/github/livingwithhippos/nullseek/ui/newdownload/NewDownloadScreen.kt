@@ -90,10 +90,13 @@ fun NewDownloadScreen(
 
     var selectedFiles by remember(initialFiles) { mutableStateOf(initialFiles) }
     val pickerTitle = stringResource(Res.string.app_name)
+    val pickerScope = rememberCoroutineScope()
     val openFilePicker = {
-        val files = pickFiles(pickerTitle, listOf("torrent", "nzb", "txt"))
-        if (files.isNotEmpty()) {
-            selectedFiles = files
+        pickerScope.launch {
+            val files = pickFiles(pickerTitle, listOf("torrent", "nzb", "txt"))
+            if (files.isNotEmpty()) {
+                selectedFiles = files
+            }
         }
     }
 

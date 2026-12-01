@@ -65,8 +65,8 @@ fun DownloadButton(
 
     fun downloadTo() {
         val suggested = sanitizeFileName(fileName?.takeIf { it.isNotBlank() } ?: nameFromUrl(url))
-        val target = pickSaveFile(saveTitle, suggested) ?: return
         scope.launch {
+            val target = pickSaveFile(saveTitle, suggested) ?: return@launch
             manager.enqueue(url, fileName = target.name, size = size, directory = target.parent)
             showToast(Res.string.download_added)
         }
@@ -160,7 +160,7 @@ fun DownloadAllButtons(
         }
         Spacer(Modifier.width(8.dp))
         FilledTonalButton(
-            onClick = { pickDirectory(folderTitle)?.let { queueAll(it) } },
+            onClick = { scope.launch { pickDirectory(folderTitle)?.let { queueAll(it) } } },
             modifier = Modifier.weight(1f),
         ) {
             Icon(Icons.Default.DriveFileMove, contentDescription = null, modifier = Modifier.size(18.dp))

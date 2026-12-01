@@ -44,6 +44,7 @@ kotlin {
         }
         jvmMain.dependencies {
             api(project(":core"))
+            implementation(libs.filekit.dialogs)
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)
             implementation(libs.compose.material3)

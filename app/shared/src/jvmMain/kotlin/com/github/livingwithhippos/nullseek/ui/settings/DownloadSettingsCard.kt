@@ -1,5 +1,7 @@
 package com.github.livingwithhippos.nullseek.ui.settings
 
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -47,6 +49,7 @@ internal fun DownloadSettingsCard(
     onResumeOnStartChanged: (Boolean) -> Unit,
 ) {
     val folderTitle = stringResource(Res.string.download_choose_folder)
+    val scope = rememberCoroutineScope()
     OutlinedCard(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(16.dp),
@@ -74,8 +77,10 @@ internal fun DownloadSettingsCard(
                     )
                     TextButton(
                         onClick = {
-                            pickDirectory(folderTitle, File(settings.effectiveDirectory))?.let {
-                                onDirectoryChanged(it.absolutePath)
+                            scope.launch {
+                                pickDirectory(folderTitle, File(settings.effectiveDirectory))?.let {
+                                    onDirectoryChanged(it.absolutePath)
+                                }
                             }
                         },
                     ) { Text(stringResource(Res.string.download_settings_folder_change)) }
