@@ -1,0 +1,35 @@
+# Repackages the prebuilt app image staged by packaging/build-rpm.sh.
+%global debug_package %{nil}
+%global __os_install_post %{nil}
+%global __brp_check_rpaths %{nil}
+%define _build_id_links none
+%global source_date_epoch_from_changelog 0
+
+Name:           nullseek
+Version:        @VERSION@
+Release:        @RELEASE@
+Summary:        @SUMMARY@
+License:        GPL-3.0-only
+URL:            @HOMEPAGE@
+Packager:       @MAINTAINER@
+ExclusiveArch:  x86_64
+# the bundled Java runtime would otherwise add hundreds of bogus provides/requires
+AutoReqProv:    no
+Requires:       glibc libX11 libXext libXrender libXtst libXi fontconfig freetype mesa-libGL zlib
+Recommends:     xdg-utils
+
+%description
+Manage Torbox and Real-Debrid accounts, add torrents, web and usenet
+downloads, search Jackett, Prowlarr and Stremio addons, and send links
+to Kodi or VLC.
+
+%install
+cp -a %{stageroot}/. %{buildroot}/
+
+%files
+%license /usr/share/licenses/nullseek/LICENSE
+/opt/nullseek
+/usr/bin/nullseek
+/usr/share/applications/io.github.livingwithhippos.nullseek.desktop
+/usr/share/icons/hicolor/*/apps/nullseek.*
+/usr/share/metainfo/io.github.livingwithhippos.nullseek.metainfo.xml

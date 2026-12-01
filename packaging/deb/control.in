@@ -1,0 +1,14 @@
+Package: nullseek
+Version: @VERSION@-@RELEASE@
+Section: net
+Priority: optional
+Architecture: amd64
+Maintainer: @MAINTAINER@
+Installed-Size: @SIZE@
+Depends: libc6, libx11-6, libxext6, libxrender1, libxtst6, libxi6, libfontconfig1, libfreetype6, libgl1, zlib1g
+Recommends: xdg-utils
+Homepage: @HOMEPAGE@
+Description: @SUMMARY@
+ Manage Torbox and Real-Debrid accounts, add torrents, web and usenet
+ downloads, search Jackett, Prowlarr and Stremio addons, and send links
+ to Kodi or VLC.

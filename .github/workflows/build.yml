@@ -1,0 +1,79 @@
+# Runs the tests and builds the cross-platform jar on every push to master.
+# Release packages (deb, rpm, Arch, AppImage, Windows) are built and signed locally
+# with packaging/build-all.sh --sign, see the Packaging section of README.md.
+name: Build
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      # keyless build provenance for the jar, see the "Attest the jar" step
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Tests
+        run: ./gradlew :core:jvmTest :app:shared:jvmTest
+
+      # createDistributable is not uploaded: it makes the run fail when the jlink module list
+      # or the packaging setup breaks
+      - name: Jar and app image
+        run: ./gradlew :app:desktopApp:shadowJar :app:desktopApp:createDistributable
+
+      - name: Version
+        id: version
+        run: |
+          version="$(sed -n 's/^nullseek\.version=//p' gradle.properties | tr -d '[:space:]')"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "sha=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nullseek-${{ steps.version.outputs.version }}-${{ steps.version.outputs.sha }}
+          path: app/desktopApp/build/libs/nullseek-${{ steps.version.outputs.version }}.jar
+          if-no-files-found: error
+          retention-days: 14
+          # the jar is already compressed
+          compression-level: 0
+
+      # SLSA build provenance, signed through Sigstore with no key to manage.
+      # Check it with: gh attestation verify <jar> --repo <owner>/<repo>
+      # Attestations on private repos need GitHub Enterprise Cloud, so this only runs once the repo is public.
+      - name: Attest the jar
+        if: ${{ !github.event.repository.private }}
+        uses: actions/attest@v4
+        with:
+          subject-path: app/desktopApp/build/libs/nullseek-${{ steps.version.outputs.version }}.jar
+
+      - name: Test reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports-${{ github.run_number }}
+          path: |
+            core/build/reports/tests/
+            app/shared/build/reports/tests/
+          if-no-files-found: ignore
+          retention-days: 7

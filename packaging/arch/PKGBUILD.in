@@ -1,0 +1,16 @@
+# Repackages the prebuilt app image staged by packaging/build-arch.sh.
+pkgname=nullseek
+pkgver=@VERSION@
+pkgrel=@RELEASE@
+pkgdesc="@SUMMARY@"
+arch=(x86_64)
+url="@HOMEPAGE@"
+license=(GPL-3.0-only)
+depends=(glibc libx11 libxext libxrender libxtst libxi fontconfig freetype2 libglvnd zlib)
+optdepends=('xdg-utils: open links in the browser')
+# the bundled Java runtime must not be stripped
+options=(!strip !debug !emptydirs)
+
+package() {
+    cp -a "$startdir/root/." "$pkgdir/"
+}
