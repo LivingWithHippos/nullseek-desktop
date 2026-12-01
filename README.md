@@ -13,11 +13,14 @@ English only for now.
 ## Screenshots
 
 <img src="https://raw.githubusercontent.com/LivingWithHippos/nullseek-desktop/refs/heads/master/extra/screenshots/home.png" alt="Home Screen">
-<img src="https://raw.githubusercontent.com/LivingWithHippos/nullseek-desktop/refs/heads/master/extra/screenshots/list.png" alt="List Screen">
 <img src="https://raw.githubusercontent.com/LivingWithHippos/nullseek-desktop/refs/heads/master/extra/screenshots/details.png" alt="Details Screen">
 <img src="https://raw.githubusercontent.com/LivingWithHippos/nullseek-desktop/refs/heads/master/extra/screenshots/search.png" alt="Search Screen">
-<img src="https://raw.githubusercontent.com/LivingWithHippos/nullseek-desktop/refs/heads/master/extra/screenshots/downloads.png" alt="Downloads Screen">
-<img src="https://raw.githubusercontent.com/LivingWithHippos/nullseek-desktop/refs/heads/master/extra/screenshots/settings.png" alt="Settings Screen">
+
+And also
+
+- [Downloads Screen](https://raw.githubusercontent.com/LivingWithHippos/nullseek-desktop/refs/heads/master/extra/screenshots/downloads.png)
+- [Settings Screen](https://raw.githubusercontent.com/LivingWithHippos/nullseek-desktop/refs/heads/master/extra/screenshots/settings.png)
+- [List Screen](https://raw.githubusercontent.com/LivingWithHippos/nullseek-desktop/refs/heads/master/extra/screenshots/list.png)
 
 ## Data location
 
