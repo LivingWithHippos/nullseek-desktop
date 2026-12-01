@@ -1,17 +1,23 @@
 # NullSeek Desktop
 
 Desktop (JVM) version of [NullSeek](https://github.com/LivingWithHippos/nullseek), built with Compose Multiplatform.
-English only for now. The code was ported from the nullseek Android app, but has no Android dependencies.
+English only for now.
 
-## Modules
+## Features
 
-- [`core`](./core/src/jvmMain/kotlin): data layer: Room database, DataStore settings, Torbox / Real-Debrid services, Jackett / Prowlarr / Stremio / Kodi / VLC clients.
-  It also holds the strings and icons in [`composeResources`](./core/src/commonMain/composeResources), exposed as `com.github.livingwithhippos.nullseek.resources.Res`.
-- [`app/shared`](./app/shared/src/jvmMain/kotlin): ViewModels, Koin wiring (`core/di/Module.kt`), and the Compose UI.
-  Desktop replacements for Android APIs are in `platform/`: `BackHandler` (Escape and mouse back), `showToast`, file dialogs.
-- [`app/desktopApp`](./app/desktopApp/src/main/kotlin): `main()`, window setup, and packaging.
+- supports TorBox and Real-Debrid
+- embedded downloader
+- send media links to Kodi or VLC via LAN
+- search with Stremio addons or Jackett/Prowlarr/Torznab
 
-Code lives in `jvmMain` rather than `commonMain` because it uses OkHttp, jsoup and `java.*` directly.
+## Screenshots
+
+<img src="https://raw.githubusercontent.com/LivingWithHippos/nullseek-desktop/refs/heads/master/extra/screenshots/home.png" alt="Home Screen">
+<img src="https://raw.githubusercontent.com/LivingWithHippos/nullseek-desktop/refs/heads/master/extra/screenshots/list.png" alt="List Screen">
+<img src="https://raw.githubusercontent.com/LivingWithHippos/nullseek-desktop/refs/heads/master/extra/screenshots/details.png" alt="Details Screen">
+<img src="https://raw.githubusercontent.com/LivingWithHippos/nullseek-desktop/refs/heads/master/extra/screenshots/search.png" alt="Search Screen">
+<img src="https://raw.githubusercontent.com/LivingWithHippos/nullseek-desktop/refs/heads/master/extra/screenshots/downloads.png" alt="Downloads Screen">
+<img src="https://raw.githubusercontent.com/LivingWithHippos/nullseek-desktop/refs/heads/master/extra/screenshots/settings.png" alt="Settings Screen">
 
 ## Data location
 
@@ -21,7 +27,6 @@ Code lives in `jvmMain` rather than `commonMain` because it uses OkHttp, jsoup a
 | Windows | `%APPDATA%\NullSeek` |
 | macOS | `~/Library/Application Support/NullSeek` |
 
-It holds `null.db` (providers, services, indexers, addons) and `settings.preferences_pb`.
 Backups made with the Android app can be restored from Settings.
 Nothing leaves your computer except the requests to the services you use, see [PRIVACY.md](PRIVACY.md).
 
@@ -128,19 +133,3 @@ Signing apt, dnf or pacman repository metadata is not covered: these are standal
 The jar is in the Artifacts list on the run's Summary page, as `nullseek-<version>-<commit>`, kept for 14 days. When the tests fail, their reports are uploaded too.
 The CI jar is unsigned. Release packages are built and signed locally with `packaging/build-all.sh --sign`, so the signing key never leaves this machine.
 On the public repository each CI jar gets a keyless build provenance attestation, which proves which workflow run and commit built it. Check it with `gh attestation verify nullseek-<version>.jar --repo LivingWithHippos/nullseek-desktop`. Release files are checked with their GPG `.asc` signatures, as described above.
-
-### Icons
-
-`packaging/assets/icons` is generated from `core/.../drawable/logo.xml` by `packaging/tools/render-icons.sh` (needs `rsvg-convert`). Run it again only when the logo changes.
-
-## Differences from Android
-
-- No home screen widgets, billing, analytics, share targets or in-app language picker.
-- No Share or Open with buttons: links can be copied or opened in the browser (or played on Kodi/VLC).
-- Playlists and exported `.torrent` files are saved in the Downloads folder.
-- Online status is checked every 10 seconds with a socket connection.
-- Built-in download manager (Downloads tab): generated links can be downloaded by the app itself, using one resumable HTTP connection per file.
-  "Download" saves to the default folder set in Settings → Downloads, and "Download to…" picks the folder and name for a single link.
-  Unfinished downloads keep a `<name>.part` file next to the final one. On the next start they resume, or stay paused if "Resume downloads on startup" is off.
-- DNS over HTTPS (Settings → Network): Cloudflare, Google, Quad9 or a custom server. It replaces the JVM resolver (`DohResolverProvider`, registered in `META-INF/services`), so it covers every connection, including the Ktor-based debrid clients. If the server can't be reached, the system DNS is used.
-- Saved playlists hold only video and audio links. With "Attach subtitles to playlists" on, each video gets the subtitle with the same name as a `#EXTVLCOPT:sub-file=` line, which only VLC reads.
