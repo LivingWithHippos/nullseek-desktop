@@ -121,6 +121,13 @@ rpm --import pubkey.asc && rpm -K nullseek-0.1.0-1.x86_64.rpm
 
 Signing apt, dnf or pacman repository metadata is not covered: these are standalone packages.
 
+### CI
+
+[`.github/workflows/build.yml`](./.github/workflows/build.yml) runs on every push to `master` (and by hand from the Actions tab): it runs the tests, builds the jar and checks that `createDistributable` still works.
+The jar is in the Artifacts list on the run's Summary page, as `nullseek-<version>-<commit>`, kept for 14 days. When the tests fail, their reports are uploaded too.
+The CI jar is unsigned. Release packages are built and signed locally with `packaging/build-all.sh --sign`, so the signing key never leaves this machine.
+On the public repository each CI jar gets a keyless build provenance attestation, which proves which workflow run and commit built it. Check it with `gh attestation verify nullseek-<version>.jar --repo LivingWithHippos/nullseek-desktop`. Release files are checked with their GPG `.asc` signatures, as described above.
+
 ### Icons
 
 `packaging/assets/icons` is generated from `core/.../drawable/logo.xml` by `packaging/tools/render-icons.sh` (needs `rsvg-convert`). Run it again only when the logo changes.
