@@ -26,6 +26,8 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import mockwebserver3.Dispatcher
@@ -148,6 +150,25 @@ class DownloadManagerTest {
             assertFalse(File(dir, "a.bin.part").exists())
             assertEquals(dispatcher.data.size.toLong(), row.totalBytes)
             assertNotNull(row.completedAt)
+        }
+
+    // the settings arrive late, like DataStore on a slow machine: the queued file must still go to the chosen folder
+    @Test
+    fun waitsForTheSettingsBeforeUsingThem() =
+        runBlocking<Unit> {
+            val slowSettings =
+                flow {
+                    delay(300)
+                    emitAll(settings)
+                }
+            val manager =
+                DownloadManager(dao = db.download(), settings = slowSettings, retryDelaysMillis = listOf(50, 50))
+                    .also { managers += it }
+            manager.start()
+            val id = manager.enqueue(url(), fileName = "late.bin")
+            assertEquals(dir.absoluteFile.path, dao.get(id)!!.directory)
+            awaitStatus(id, DownloadStatus.COMPLETED)
+            assertContentEquals(dispatcher.data, File(dir, "late.bin").readBytes())
         }
 
     @Test
