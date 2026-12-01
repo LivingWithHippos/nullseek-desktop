@@ -234,6 +234,8 @@ private fun repositoryModule(debug: Boolean = false) =
                         addNetworkInterceptor(
                             HttpLoggingInterceptor().apply {
                                 level = HttpLoggingInterceptor.Level.BODY
+                                // Kodi, VLC and indexer passwords, debug logs end up in issues
+                                redactHeader("Authorization")
                             },
                         )
                     }
