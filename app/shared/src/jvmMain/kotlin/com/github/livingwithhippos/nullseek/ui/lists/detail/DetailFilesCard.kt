@@ -413,7 +413,7 @@ fun DetailFilesCard(
                 }
                 FilledTonalButton(
                     onClick = {
-                        onGetLinks?.invoke(selected)
+                        onGetLinks(selected)
                         selected = emptySet()
                         selectionMode = false
                     },

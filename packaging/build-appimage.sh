@@ -14,8 +14,17 @@ ln -sf "$PKG_NAME.png" "$appdir/.DirIcon"
 # appimagetool looks for <desktop id>.appdata.xml
 mv "$appdir/usr/share/metainfo/$APP_ID.metainfo.xml" "$appdir/usr/share/metainfo/$APP_ID.appdata.xml"
 
-args=()
-command -v appstreamcli >/dev/null 2>&1 || args+=(--no-appstream)
+# appimagetool's own AppStream check also tests that the homepage and bug tracker URLs answer,
+# which fails while the repository is private or the machine is offline: validate without the
+# network here instead, so real metadata errors still stop the build
+if command -v appstreamcli >/dev/null 2>&1; then
+    log "validating AppStream metadata"
+    appstreamcli validate --no-net "$appdir/usr/share/metainfo/$APP_ID.appdata.xml" \
+        || die "the AppStream metadata is not valid"
+else
+    log "appstreamcli not found, skipping the AppStream validation"
+fi
+args=(--no-appstream)
 if [[ "${SIGN:-0}" == 1 ]]; then
     [[ -n "${SIGNING_KEY:-}" ]] || die "SIGN=1 needs SIGNING_KEY"
     args+=(--sign --sign-key "$SIGNING_KEY")

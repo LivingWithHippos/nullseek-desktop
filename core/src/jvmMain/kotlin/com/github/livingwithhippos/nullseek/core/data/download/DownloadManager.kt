@@ -34,6 +34,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -115,10 +116,16 @@ class DownloadManager(
     private val wakeUps = Channel<Unit>(Channel.CONFLATED)
     private val live = MutableStateFlow<Map<Long, LiveProgress>>(emptyMap())
 
-    private val currentSettings: StateFlow<DownloadSettings> =
-        settings.stateIn(scope, SharingStarted.Eagerly, DownloadSettings())
+    // null until the stored settings arrive: a default in their place would send downloads
+    // queued right after start to the system Downloads folder instead of the chosen one
+    private val currentSettings: StateFlow<DownloadSettings?> =
+        settings.stateIn(scope, SharingStarted.Eagerly, null)
 
-    private val limiter = SpeedLimiter({ currentSettings.value.speedLimit })
+    /** The stored settings, waiting for them on start. */
+    private suspend fun settingsNow(): DownloadSettings = currentSettings.filterNotNull().first()
+
+    // downloads run only after [schedule] waited for the settings, so they are there
+    private val limiter = SpeedLimiter({ currentSettings.value?.speedLimit ?: 0L })
 
     val downloads: Flow<List<DownloadItem>> =
         combine(dao.observeAll(), live) { rows, progress ->
@@ -145,7 +152,7 @@ class DownloadManager(
             }
             launch { for (signal in wakeUps) schedule() }
             launch {
-                currentSettings.map { it.maxConcurrent }.distinctUntilChanged().collect { wake() }
+                currentSettings.filterNotNull().map { it.maxConcurrent }.distinctUntilChanged().collect { wake() }
             }
             launch {
                 reconnections.collect {
@@ -171,7 +178,7 @@ class DownloadManager(
         directory: String? = null,
         origin: DownloadOrigin? = null,
     ): Long {
-        val dir = File(directory ?: currentSettings.first().effectiveDirectory).absoluteFile
+        val dir = File(directory ?: settingsNow().effectiveDirectory).absoluteFile
         val name = sanitizeFileName(fileName?.takeIf { it.isNotBlank() } ?: nameFromUrl(url))
         val id =
             jobsMutex.withLock {
@@ -348,8 +355,9 @@ class DownloadManager(
     }
 
     private suspend fun schedule() {
+        val maxConcurrent = settingsNow().maxConcurrent
         jobsMutex.withLock {
-            val free = currentSettings.value.maxConcurrent - jobs.size
+            val free = maxConcurrent - jobs.size
             if (free <= 0) return
             dao.getByStatus(DownloadStatus.QUEUED.name)
                 .filter { it.id !in jobs }
