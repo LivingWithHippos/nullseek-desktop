@@ -1,6 +1,5 @@
 package com.github.livingwithhippos.nullseek.core.utils
 
-const val REPOSITORY_URL = "https://github.com/LivingWithHippos/nullseek"
+const val REPOSITORY_URL = "https://github.com/LivingWithHippos/nullseek-desktop"
 
-// TODO: placeholder, replace with the final hosted URL of PRIVACY.md before the Play Store release
-const val PRIVACY_POLICY_URL = "https://github.com/LivingWithHippos/nullseek/blob/master/PRIVACY.md"
+const val PRIVACY_POLICY_URL = "https://github.com/LivingWithHippos/nullseek-desktop/blob/master/PRIVACY.md"

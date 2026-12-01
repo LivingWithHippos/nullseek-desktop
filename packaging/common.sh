@@ -10,7 +10,7 @@ RELEASE="${RELEASE:-1}"
 PKG_NAME=nullseek
 APP_ID=io.github.livingwithhippos.nullseek
 SUMMARY="Search and manage debrid downloads"
-HOMEPAGE="https://github.com/LivingWithHippos/nullseek"
+HOMEPAGE="https://github.com/LivingWithHippos/nullseek-desktop"
 MAINTAINER="LivingWithHippos"
 
 # output of ./gradlew :app:desktopApp:createDistributable

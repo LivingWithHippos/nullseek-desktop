@@ -23,6 +23,7 @@ Code lives in `jvmMain` rather than `commonMain` because it uses OkHttp, jsoup a
 
 It holds `null.db` (providers, services, indexers, addons) and `settings.preferences_pb`.
 Backups made with the Android app can be restored from Settings.
+Nothing leaves your computer except the requests to the services you use, see [PRIVACY.md](PRIVACY.md).
 
 ## Running
 
