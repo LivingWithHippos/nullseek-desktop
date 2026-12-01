@@ -2,6 +2,7 @@ plugins {
     alias(libs.plugins.kotlinJvm)
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
+    alias(libs.plugins.shadow)
 }
 
 kotlin {
@@ -71,4 +72,39 @@ val packageLinux by tasks.registering(Exec::class) {
             addAll(formats.get())
         }
     })
+}
+
+val nullseekVersion = providers.gradleProperty("nullseek.version").get()
+
+// ./gradlew :app:desktopApp:shadowJar: one jar for every OS, run with java -jar (Java 21+).
+// skiko ships the natives of every platform in skiko-awt-runtime-all, the sqlite driver
+// covers Linux x64/arm64, macOS arm64 and Windows x64.
+tasks.shadowJar {
+    archiveBaseName = "nullseek"
+    archiveClassifier = ""
+    archiveVersion = nullseekVersion
+    // several libraries register implementations in META-INF/services (Ktor, slf4j, the DoH resolver)
+    mergeServiceFiles()
+    // signatures of signed dependencies don't match the merged jar and make the JVM refuse it
+    exclude("META-INF/*.SF", "META-INF/*.DSA", "META-INF/*.RSA", "META-INF/*.EC")
+    manifest {
+        attributes(
+            "Main-Class" to "com.github.livingwithhippos.nullseek.desktop.MainKt",
+            // same as the --add-opens of the packaged app, for the Linux WM_CLASS
+            "Add-Opens" to "java.desktop/sun.awt.X11",
+            // Java 22+ warns when skiko and sqlite load their natives without it, Java 21 ignores it
+            "Enable-Native-Access" to "ALL-UNNAMED",
+            "Multi-Release" to "true",
+            "Implementation-Title" to "NullSeek",
+            "Implementation-Version" to nullseekVersion,
+        )
+    }
+}
+
+// ./gradlew :app:desktopApp:packageJar copies the jar next to the Linux packages
+val packageJar by tasks.registering(Copy::class) {
+    group = "distribution"
+    description = "Builds the cross-platform jar into build/packages/<version>/"
+    from(tasks.shadowJar)
+    into(rootDir.resolve("build/packages/$nullseekVersion"))
 }

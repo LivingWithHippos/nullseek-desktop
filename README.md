@@ -47,15 +47,29 @@ The scripts in [`packaging/`](./packaging) put that folder into Linux packages:
 | rpm | `rpmbuild` in a `fedora:43` container (cached as `nullseek-rpmbuild:43`) | `nullseek-<version>-1.x86_64.rpm` |
 | Arch | host `makepkg` | `nullseek-<version>-1-x86_64.pkg.tar.zst` |
 | AppImage | host `appimagetool` ([AUR `appimagetool-bin`](https://aur.archlinux.org/packages/appimagetool-bin)) | `NullSeek-<version>-x86_64.AppImage` |
+| jar | Gradle `shadowJar` (any OS) | `nullseek-<version>.jar` |
 
-Each package installs the app in `/opt/nullseek`, links `/usr/bin/nullseek`, and adds the desktop entry, icons, AppStream metadata and license.
+The Linux packages install the app in `/opt/nullseek`, links `/usr/bin/nullseek`, and adds the desktop entry, icons, AppStream metadata and license.
 Output goes to `build/packages/<version>/`.
 
 ```bash
-packaging/build-all.sh                     # all four formats, runs createDistributable first
+packaging/build-all.sh                     # all five formats, runs Gradle first
 packaging/build-all.sh deb appimage        # only some formats
+./gradlew :app:desktopApp:packageJar       # only the jar, from Gradle
 ./gradlew :app:desktopApp:packageLinux     # same, from Gradle (-Pformats=deb,rpm -Psign)
 ```
+
+### Cross-platform jar
+
+`nullseek-<version>.jar` holds the app and every dependency, for any OS with **Java 21 or newer** installed:
+
+```bash
+java -jar nullseek-0.1.0.jar
+```
+
+It carries the native libraries for Linux (x64, arm64), Windows x64 and macOS on Apple Silicon.
+macOS on Intel and Windows on ARM are not supported: the SQLite driver has no native library for them.
+The manifest opens `sun.awt.X11` (for the Linux window class) and enables native access, so no JVM flags are needed.
 
 ### Signing
 
@@ -68,7 +82,7 @@ SIGNING_KEY=<fingerprint> packaging/sign.sh   # sign packages that are already b
 
 | File | Signature |
 |---|---|
-| every package | armored detached signature `<file>.asc` |
+| every package and the jar | armored detached signature `<file>.asc` |
 | `.rpm` | embedded rpm signature too, added by `rpmsign` in the Fedora container through the host gpg-agent (only the public key is copied in) |
 | `.pkg.tar.zst` | binary detached `<file>.sig` too, the format pacman expects |
 | `.AppImage` | embedded signature too (`appimagetool --sign`) |

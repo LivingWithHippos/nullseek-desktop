@@ -23,6 +23,7 @@ okhttp = "5.5.1"
 paging = "3.5.3"
 realdebrid = "0.1.0"
 room = "3.0.3"
+shadow = "9.1.0"
 slf4j = "2.0.17"
 sqlite = "2.7.1"
 torbox = "0.3.0"
@@ -92,3 +93,4 @@ kotlinSerialization = { id = "org.jetbrains.kotlin.plugin.serialization", versio
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 room = { id = "androidx.room3", version.ref = "room" }
 koin-compiler = { id = "io.insert-koin.compiler.plugin", version.ref = "koin-plugin" }
+shadow = { id = "com.gradleup.shadow", version.ref = "shadow" }
