@@ -1,23 +1,10 @@
 package com.github.livingwithhippos.nullseek.ui.lists.torrent
 
-import com.github.livingwithhippos.nullseek.ui.lists.selectionReport
-import com.github.livingwithhippos.nullseek.ui.utils.SelectionReportText
-import com.github.livingwithhippos.nullseek.ui.utils.DetailTopBar
-import com.github.livingwithhippos.nullseek.ui.utils.DETAIL_CONTENT_MAX_WIDTH
-import com.github.livingwithhippos.nullseek.platform.text
-
-import com.github.livingwithhippos.nullseek.utils.FileTypeCategory
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.Immutable
-import com.github.livingwithhippos.nullseek.platform.BackHandler
 import com.github.livingwithhippos.nullseek.platform.AnimatedVisibility
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,31 +12,16 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
-import com.github.livingwithhippos.nullseek.ui.utils.AlertDialog
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import com.github.livingwithhippos.nullseek.utils.openSavedFile
-import androidx.compose.material3.SnackbarResult
-import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -60,65 +32,50 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.platform.LocalFocusManager
-import org.jetbrains.compose.resources.painterResource
-import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.github.livingwithhippos.nullseek.resources.*
+import com.github.livingwithhippos.nullseek.core.domain.DebridCapabilities
+import com.github.livingwithhippos.nullseek.core.domain.DebridTorrent
+import com.github.livingwithhippos.nullseek.core.domain.TorrentFullInfo
+import com.github.livingwithhippos.nullseek.core.domain.needsFileSelection
 import com.github.livingwithhippos.nullseek.core.utils.convertToSize
 import com.github.livingwithhippos.nullseek.core.utils.formatSpeed
 import com.github.livingwithhippos.nullseek.core.utils.mockTorrents
 import com.github.livingwithhippos.nullseek.data.model.ExternalService
 import com.github.livingwithhippos.nullseek.data.repository.DownloadZipMode
-import com.github.livingwithhippos.nullseek.ui.externalservices.PlayChoiceDialog
-import com.github.livingwithhippos.nullseek.ui.theme.Button
-import com.github.livingwithhippos.nullseek.ui.theme.FilledTonalButton
-import com.github.livingwithhippos.nullseek.ui.theme.FilterChip
+import com.github.livingwithhippos.nullseek.resources.*
+import com.github.livingwithhippos.nullseek.ui.lists.UnlockedFile
+import com.github.livingwithhippos.nullseek.ui.lists.detail.DeleteConfirmDialog
+import com.github.livingwithhippos.nullseek.ui.lists.detail.DetailActions
+import com.github.livingwithhippos.nullseek.ui.lists.detail.DetailFilesCard
+import com.github.livingwithhippos.nullseek.ui.lists.detail.DetailLayout
+import com.github.livingwithhippos.nullseek.ui.lists.detail.DetailMenuItem
+import com.github.livingwithhippos.nullseek.ui.lists.detail.DetailScaffold
+import com.github.livingwithhippos.nullseek.ui.lists.detail.GetLinksCard
+import com.github.livingwithhippos.nullseek.ui.lists.detail.LinksCard
+import com.github.livingwithhippos.nullseek.ui.lists.detail.deleteMenuItem
+import com.github.livingwithhippos.nullseek.ui.lists.detail.rememberPlayLink
+import com.github.livingwithhippos.nullseek.ui.lists.detail.showPlaylistSaved
 import com.github.livingwithhippos.nullseek.ui.theme.NullSeekTheme
 import com.github.livingwithhippos.nullseek.ui.theme.OutlinedButton
 import com.github.livingwithhippos.nullseek.ui.theme.TextButton
-import com.github.livingwithhippos.nullseek.ui.utils.DeletingOverlay
+import com.github.livingwithhippos.nullseek.ui.utils.AlertDialog
 import com.github.livingwithhippos.nullseek.ui.utils.DetailOverviewCard
-import com.github.livingwithhippos.nullseek.ui.utils.DownloadLinkActions
-import com.github.livingwithhippos.nullseek.ui.utils.DownloadLinkTypeRow
 import com.github.livingwithhippos.nullseek.ui.utils.DownloadZipModal
-import com.github.livingwithhippos.nullseek.ui.utils.FileTypeBadge
-import com.github.livingwithhippos.nullseek.ui.utils.MultipleVideosNotice
+import com.github.livingwithhippos.nullseek.ui.utils.FileSelectionCard
+import com.github.livingwithhippos.nullseek.ui.utils.FileSelectionDialog
 import com.github.livingwithhippos.nullseek.ui.utils.NullContentType
 import com.github.livingwithhippos.nullseek.ui.utils.NullNavigationType
 import com.github.livingwithhippos.nullseek.ui.utils.OverviewInfo
-import com.github.livingwithhippos.nullseek.ui.utils.SingleVideoShortcut
-import com.github.livingwithhippos.nullseek.utils.MultiFileVideos
-import com.github.livingwithhippos.nullseek.utils.detectFileTypeCategory
-import com.github.livingwithhippos.nullseek.utils.isAudioFile
-import com.github.livingwithhippos.nullseek.utils.isStreamableOrSubtitle
-import com.github.livingwithhippos.nullseek.utils.isSubtitleFile
-import com.github.livingwithhippos.nullseek.utils.isVideoFile
-import com.github.livingwithhippos.nullseek.utils.multiFileVideos
-import com.github.livingwithhippos.nullseek.utils.openWebPage
-import com.github.livingwithhippos.nullseek.utils.setClipboardText
-import com.github.livingwithhippos.nullseek.utils.wholeDownloadIsZipped
-import com.github.livingwithhippos.nullseek.core.domain.DebridCapabilities
-import com.github.livingwithhippos.nullseek.core.domain.DebridTorrent
-import com.github.livingwithhippos.nullseek.core.domain.needsFileSelection
-import com.github.livingwithhippos.nullseek.ui.utils.FileSelectionCard
-import com.github.livingwithhippos.nullseek.ui.utils.UnlockedFilesCard
-import com.github.livingwithhippos.nullseek.ui.utils.AllMediaLinksButton
-import com.github.livingwithhippos.nullseek.ui.lists.mediaFiles
-import com.github.livingwithhippos.nullseek.ui.utils.FileSelectionDialog
-import com.github.livingwithhippos.nullseek.core.domain.DebridFile
-import com.github.livingwithhippos.nullseek.core.domain.TorrentFullInfo
 import java.util.Locale
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 
 @Composable
@@ -132,10 +89,6 @@ fun TorrentDetailScreen(
     onOpenTorrent: (DebridTorrent) -> Unit = {},
     viewModel: TorrentDetailViewModel = koinViewModel(),
 ) {
-    BackHandler {
-        closeDetails()
-    }
-
     LaunchedEffect(item.id) {
         viewModel.init(item)
     }
@@ -152,221 +105,173 @@ fun TorrentDetailScreen(
     LaunchedEffect(Unit) {
         viewModel.events.collect { event ->
             when (event) {
-                is TorrentDetailEvent.ShowMessage -> {
-                    // don't wait for the snackbar, or Deleted would be handled only after it hides
-                    launch { snackbarHostState.showSnackbar(event.message) }
-                }
-
-                is TorrentDetailEvent.PlaylistSaved -> {
-                    launch {
-                        val uri = event.file
-                        val result =
-                            snackbarHostState.showSnackbar(
-                                message = event.message,
-                                actionLabel = uri?.let { Res.string.action_open.text() },
-                                withDismissAction = true,
-                                duration = SnackbarDuration.Long,
-                            )
-                        if (result == SnackbarResult.ActionPerformed && uri != null &&
-                            !openSavedFile(uri)
-                        ) {
-                            snackbarHostState.showSnackbar(Res.string.playlist_no_app.text())
-                        }
-                    }
-                }
-
-                TorrentDetailEvent.Deleted -> {
-                    closeDetails()
-                }
-
-                is TorrentDetailEvent.OpenTorrent -> {
-                    onOpenTorrent(event.torrent)
-                }
+                // don't wait for the snackbar, or Deleted would be handled only after it hides
+                is TorrentDetailEvent.ShowMessage -> launch { snackbarHostState.showSnackbar(event.message) }
+                is TorrentDetailEvent.PlaylistSaved -> launch { snackbarHostState.showPlaylistSaved(event.message, event.file) }
+                TorrentDetailEvent.Deleted -> closeDetails()
+                is TorrentDetailEvent.OpenTorrent -> onOpenTorrent(event.torrent)
             }
         }
     }
 
-    Scaffold(
-        topBar = { DetailTopBar(title = currentItem.name, onBack = closeDetails) },
-        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
+    DetailScaffold(
+        title = currentItem.name,
+        onBack = closeDetails,
+        snackbarHostState = snackbarHostState,
+        isDeleting = uiState.isDeleting,
         modifier = modifier,
-    ) { innerPadding ->
-        Box(modifier = Modifier.padding(innerPadding)) {
-            TorrentDetailScreen(
-                modifier = Modifier.fillMaxSize(),
+        actions = {
+            TorrentActions(
                 item = currentItem,
                 uiState = uiState,
                 capabilities = capabilities,
-                onSelectFiles = { viewModel.selectFiles(it) },
-                onUnlockAll = { viewModel.unlockAllFiles() },
-                onUnlockAllMedia = { viewModel.unlockAllMedia() },
-                onUnlockFiles = { viewModel.unlockFiles(it) },
-                onClearUnlocked = { viewModel.clearUnlockedFiles() },
-                onCopyUnlockedLinks = { viewModel.copyUnlockedLinks() },
-                onSavePlaylist = { viewModel.savePlaylist() },
-                onRequeue = { viewModel.startRequeue() },
-                onConfirmRequeue = { viewModel.confirmRequeue(it) },
-                onCancelRequeue = { viewModel.cancelRequeue() },
-                defaultPlayer = defaultPlayer,
-                mediaPlayers = mediaPlayers,
-                filterFilesFullPath = filterFilesFullPath,
-                downloadZipMode = downloadZipMode,
-                onPlayMedia = { service, url, setAsDefault ->
-                    viewModel.playOnMedia(service, url, setAsDefault)
-                },
                 onRefresh = { viewModel.refreshTorrent() },
-                onDownloadZip = { viewModel.startDownload() },
-                onDownloadDirect = { fileId, fileName -> viewModel.downloadDirect(fileId, fileName) },
-                onDownloadFile = { fileId, fileName ->
-                    viewModel.startDownload(
-                        fileId, fileName
-                    )
-                },
-                onDismissDownloadLink = { viewModel.dismissDownloadLink() },
-                onConfirmDownloadModal = { mode, rememberChoice ->
-                    viewModel.confirmDownloadModal(mode, rememberChoice)
-                },
-                onDismissDownloadModal = { viewModel.dismissDownloadModal() },
-                onShowExportDialog = { viewModel.showExportDialog(it) },
-                onExportMagnet = { viewModel.exportMagnet() },
-                onExportTorrentFile = { viewModel.exportTorrentFile() },
+                onExport = { viewModel.showExportDialog(true) },
                 onToggleFullInfo = { viewModel.loadFullInfo() },
-                onShowDeleteDialog = { viewModel.showDeleteConfirmDialog(it) },
-                onConfirmDelete = { viewModel.deleteTorrent() },
+                onRequeue = { viewModel.startRequeue() },
+                onDelete = { viewModel.showDeleteConfirmDialog(true) },
             )
-            DeletingOverlay(visible = uiState.isDeleting)
-        }
+        },
+    ) {
+        TorrentDetailContent(
+            modifier = Modifier.fillMaxSize(),
+            item = currentItem,
+            uiState = uiState,
+            capabilities = capabilities,
+            defaultPlayer = defaultPlayer,
+            mediaPlayers = mediaPlayers,
+            filterFilesFullPath = filterFilesFullPath,
+            downloadZipMode = downloadZipMode,
+            onPlayMedia = { service, url, setAsDefault -> viewModel.playOnMedia(service, url, setAsDefault) },
+            onSelectFiles = { viewModel.selectFiles(it) },
+            onGetWholeLink = { viewModel.startDownload() },
+            onGetAllFiles = { viewModel.unlockAllFiles() },
+            onGetAllMedia = { viewModel.unlockAllMedia() },
+            onGetDirectLink = { fileId, fileName -> viewModel.downloadDirect(fileId, fileName) },
+            onGetFileLink = { fileId, fileName -> viewModel.startDownload(fileId, fileName) },
+            onGetFileLinks = { viewModel.unlockFiles(it) },
+            onClearLinks = { viewModel.clearUnlockedFiles() },
+            onRemoveLink = { viewModel.removeLink(it) },
+            onFocusedLinkShown = { viewModel.consumeFocusedLink() },
+            onCopyLinks = { viewModel.copyUnlockedLinks() },
+            onSavePlaylist = { viewModel.savePlaylist() },
+            onConfirmRequeue = { viewModel.confirmRequeue(it) },
+            onCancelRequeue = { viewModel.cancelRequeue() },
+            onConfirmDownloadModal = { mode, rememberChoice -> viewModel.confirmDownloadModal(mode, rememberChoice) },
+            onDismissDownloadModal = { viewModel.dismissDownloadModal() },
+            onShowExportDialog = { viewModel.showExportDialog(it) },
+            onExportMagnet = { viewModel.exportMagnet() },
+            onExportTorrentFile = { viewModel.exportTorrentFile() },
+            onToggleFullInfo = { viewModel.loadFullInfo() },
+            onShowDeleteDialog = { viewModel.showDeleteConfirmDialog(it) },
+            onConfirmDelete = { viewModel.deleteTorrent() },
+        )
     }
 }
 
+/** Refresh and the ⋮ menu with the actions on the whole torrent. */
 @Composable
-private fun TorrentDetailScreen(
-    modifier: Modifier = Modifier,
+private fun RowScope.TorrentActions(
     item: DebridTorrent,
     uiState: TorrentDetailUiState,
+    capabilities: DebridCapabilities,
+    onRefresh: () -> Unit,
+    onExport: () -> Unit,
+    onToggleFullInfo: () -> Unit,
+    onRequeue: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    // nothing to refresh once the item is cached or fully downloaded
+    val isRefreshable = !(item.cached || item.downloadFinished || item.progress >= 1.0)
+    val idle = !uiState.isDeleting
+    val items =
+        buildList {
+            if (!item.cached && capabilities.exportTorrent) {
+                add(DetailMenuItem(Res.string.action_export, Res.drawable.ic_magnet, onExport, idle && !uiState.isExporting))
+            }
+            if (!item.cached && capabilities.fullTorrentInfo) {
+                val label =
+                    when {
+                        uiState.fullInfo == null -> Res.string.action_full_info
+                        uiState.isFullInfoExpanded -> Res.string.hide_full_info
+                        else -> Res.string.show_full_info
+                    }
+                add(DetailMenuItem(label, Res.drawable.ic_info, onToggleFullInfo, idle && !uiState.isLoadingFullInfo))
+            }
+            // Real-Debrid can't change the files of a torrent, it is added again instead
+            if (capabilities.reselectFiles && !item.needsFileSelection) {
+                add(DetailMenuItem(Res.string.requeue_choose_files, Res.drawable.ic_edit, onRequeue, idle && uiState.requeue == null))
+            }
+            add(deleteMenuItem(enabled = idle, onClick = onDelete))
+        }
+    DetailActions(
+        items = items,
+        onRefresh = onRefresh.takeIf { isRefreshable && idle },
+        isRefreshing = uiState.isRefreshing,
+        busy = uiState.isExporting || uiState.isLoadingFullInfo || uiState.requeue != null,
+    )
+}
+
+/** The torrent on the left (overview, ways to get links, files) and its links on the right. */
+@Composable
+private fun TorrentDetailContent(
+    item: DebridTorrent,
+    uiState: TorrentDetailUiState,
+    modifier: Modifier = Modifier,
     capabilities: DebridCapabilities = DebridCapabilities.Torbox,
-    onSelectFiles: (Set<Int>) -> Unit = {},
-    onUnlockAll: () -> Unit = {},
-    onUnlockAllMedia: () -> Unit = {},
-    onUnlockFiles: (Set<Int>) -> Unit = {},
-    onClearUnlocked: () -> Unit = {},
-    onCopyUnlockedLinks: () -> Unit = {},
-    onSavePlaylist: () -> Unit = {},
-    onRequeue: () -> Unit = {},
-    onConfirmRequeue: (Set<Int>) -> Unit = {},
-    onCancelRequeue: () -> Unit = {},
-    defaultPlayer: ExternalService?,
-    mediaPlayers: List<ExternalService>,
+    defaultPlayer: ExternalService? = null,
+    mediaPlayers: List<ExternalService> = emptyList(),
     filterFilesFullPath: Boolean = false,
     downloadZipMode: DownloadZipMode = DownloadZipMode.ASK,
-    onPlayMedia: (ExternalService, String, Boolean) -> Unit,
-    onRefresh: () -> Unit,
-    onDownloadZip: () -> Unit,
-    onDownloadFile: (Int, String) -> Unit,
-    onDownloadDirect: (Int, String) -> Unit = { _, _ -> },
-    onDismissDownloadLink: () -> Unit,
-    onConfirmDownloadModal: (DownloadZipMode, Boolean) -> Unit,
-    onDismissDownloadModal: () -> Unit,
-    onShowExportDialog: (Boolean) -> Unit,
-    onExportMagnet: () -> Unit,
-    onExportTorrentFile: () -> Unit,
-    onToggleFullInfo: () -> Unit,
-    onShowDeleteDialog: (Boolean) -> Unit,
-    onConfirmDelete: () -> Unit,
+    onPlayMedia: (ExternalService, String, Boolean) -> Unit = { _, _, _ -> },
+    onSelectFiles: (Set<Int>) -> Unit = {},
+    onGetWholeLink: () -> Unit = {},
+    onGetAllFiles: () -> Unit = {},
+    onGetAllMedia: () -> Unit = {},
+    onGetDirectLink: (Int, String) -> Unit = { _, _ -> },
+    onGetFileLink: (Int, String) -> Unit = { _, _ -> },
+    onGetFileLinks: (Set<Int>) -> Unit = {},
+    onClearLinks: () -> Unit = {},
+    onRemoveLink: (String) -> Unit = {},
+    onFocusedLinkShown: () -> Unit = {},
+    onCopyLinks: () -> Unit = {},
+    onSavePlaylist: () -> Unit = {},
+    onConfirmRequeue: (Set<Int>) -> Unit = {},
+    onCancelRequeue: () -> Unit = {},
+    onConfirmDownloadModal: (DownloadZipMode, Boolean) -> Unit = { _, _ -> },
+    onDismissDownloadModal: () -> Unit = {},
+    onShowExportDialog: (Boolean) -> Unit = {},
+    onExportMagnet: () -> Unit = {},
+    onExportTorrentFile: () -> Unit = {},
+    onToggleFullInfo: () -> Unit = {},
+    onShowDeleteDialog: (Boolean) -> Unit = {},
+    onConfirmDelete: () -> Unit = {},
 ) {
-    val focusManager = LocalFocusManager.current
-    // the link waiting for a media player to be picked
-    var pendingPlayUrl by remember { mutableStateOf<String?>(null) }
-    val playUrl: (String) -> Unit = { url ->
-        if (defaultPlayer != null) onPlayMedia(defaultPlayer, url, false) else pendingPlayUrl = url
+    val playLink = rememberPlayLink(defaultPlayer, mediaPlayers, onPlayMedia)
+    // the Video filter lives here so the Get links card can turn it on
+    var filterVideo by rememberSaveable { mutableStateOf(false) }
+    var filterAudio by rememberSaveable { mutableStateOf(false) }
+    var filterSubtitles by rememberSaveable { mutableStateOf(false) }
+    val filesRequester = remember { BringIntoViewRequester() }
+    val scope = rememberCoroutineScope()
+    val showVideos: () -> Unit = {
+        filterVideo = true
+        filterAudio = false
+        filterSubtitles = false
+        scope.launch { filesRequester.bringIntoView() }
     }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-            ) {
-                focusManager.clearFocus()
-            }
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Column(
-            modifier = Modifier
-                .widthIn(max = DETAIL_CONTENT_MAX_WIDTH)
-                .fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            // Card 1: Torrent Overview (includes Magnet link)
+    DetailLayout(
+        modifier = modifier,
+        item = {
             DetailOverviewCard(info = item.toOverviewInfo())
 
-            // Card 2: Transfer & Progress (hidden if cached at 100% progress)
+            // hidden once cached and complete
             val isCachedAndComplete = item.cached && (item.progress >= 1.0 || item.downloadFinished)
             if (!isCachedAndComplete) {
                 TorrentTransferProgressCard(item = item)
             }
 
-            // Section: Generated Download Link (Options: Open, Copy, Share)
-            // a new link appears near the top: scroll to it, the user may be at the bottom of the file list
-            val linkRequester = remember { BringIntoViewRequester() }
-            LaunchedEffect(uiState.downloadLinkResult) {
-                if (uiState.downloadLinkResult != null) {
-                    withFrameNanos { }
-                    linkRequester.bringIntoView()
-                }
-            }
-            uiState.downloadLinkResult?.let { linkResult ->
-                TorrentDownloadLinkCard(
-                    result = linkResult,
-                    defaultPlayer = defaultPlayer,
-                    onPlay = { playUrl(linkResult.url) },
-                    onDismiss = onDismissDownloadLink,
-                    modifier = Modifier.bringIntoViewRequester(linkRequester),
-                )
-            }
-
-            // Real-Debrid torrents with a link for each file
-            // show the unlocked files as soon as the first one arrives
-            val unlockedRequester = remember { BringIntoViewRequester() }
-            val isUnlocking = uiState.unlockProgress != null
-            val hasUnlocked = uiState.unlockedFiles.isNotEmpty()
-            LaunchedEffect(isUnlocking, hasUnlocked) {
-                if (isUnlocking && hasUnlocked) {
-                    withFrameNanos { }
-                    unlockedRequester.bringIntoView()
-                }
-            }
-            if (uiState.unlockedFiles.isNotEmpty()) {
-                UnlockedFilesCard(
-                    modifier = Modifier.bringIntoViewRequester(unlockedRequester),
-                    files = uiState.unlockedFiles,
-                    defaultPlayer = defaultPlayer,
-                    onPlay = playUrl,
-                    onCopyAll = { onCopyUnlockedLinks() },
-                    onSavePlaylist = { onSavePlaylist() },
-                    onClear = onClearUnlocked,
-                    showTokenWarning = capabilities.linksContainToken,
-                )
-            }
-
-            // Card 4: Actions (Refresh, Download, Export, Full Info)
-            // the Video filter lives here so the actions card can turn it on
-            var filterVideo by rememberSaveable { mutableStateOf(false) }
-            var filterAudio by rememberSaveable { mutableStateOf(false) }
-            var filterSubtitles by rememberSaveable { mutableStateOf(false) }
-            val filesRequester = remember { BringIntoViewRequester() }
-            val scope = rememberCoroutineScope()
-            val showVideos: () -> Unit = {
-                filterVideo = true
-                filterAudio = false
-                filterSubtitles = false
-                scope.launch { filesRequester.bringIntoView() }
-            }
             // Real-Debrid waits for the files to be picked before downloading
             if (item.needsFileSelection && item.files.isNotEmpty()) {
                 FileSelectionCard(
@@ -376,24 +281,29 @@ private fun TorrentDetailScreen(
                 )
             }
 
-            TorrentActionsCard(
-                item = item,
-                uiState = uiState,
-                capabilities = capabilities,
-                onUnlockAll = onUnlockAll,
-                onUnlockAllMedia = onUnlockAllMedia,
-                onRequeue = onRequeue,
-                onRefresh = onRefresh,
-                onDownloadZip = onDownloadZip,
-                onDownloadDirect = onDownloadDirect,
-                onShowVideos = showVideos,
-                downloadZipMode = downloadZipMode,
-                onShowExportDialog = { onShowExportDialog(true) },
-                onToggleFullInfo = onToggleFullInfo,
-                onDelete = { onShowDeleteDialog(true) },
-            )
+            if (!item.needsFileSelection) {
+                val selectedFiles = remember(item.files) { item.files.filter { it.selected } }
+                GetLinksCard(
+                    files = selectedFiles,
+                    size = item.size,
+                    cached = item.cached,
+                    capabilities = capabilities,
+                    downloadZipMode = downloadZipMode,
+                    isGettingLink = uiState.isDownloading,
+                    unlockProgress = uiState.unlockProgress,
+                    onGetWholeLink = onGetWholeLink,
+                    onGetAllMedia = onGetAllMedia,
+                    onGetDirectLink = onGetDirectLink,
+                    onShowVideos = showVideos,
+                    enabled = !uiState.isDeleting,
+                    notCachedText = Res.string.download_not_cached_warning,
+                    // without zips a whole download works only with a single link, otherwise each file gets its own
+                    wholeAsLinks = !capabilities.zipDownloads && selectedFiles.size > 1 && item.hosterLinks.size != 1,
+                    onGetAllFiles = onGetAllFiles,
+                )
+            }
 
-            // Expandable Card: Full BitTorrent Swarm Info
+            // swarm and trackers, opened from the menu
             uiState.fullInfo?.let { fullInfo ->
                 TorrentFullInfoCard(
                     fullInfo = fullInfo,
@@ -402,14 +312,13 @@ private fun TorrentDetailScreen(
                 )
             }
 
-            // Card 5: Files List (with per-file download buttons), only the picked ones on Real-Debrid
             // every file, the ones not picked on Real-Debrid are marked as such
-            val downloadableFiles = item.files
-            if (downloadableFiles.isNotEmpty() && !item.needsFileSelection) {
-                TorrentFilesCard(
-                    files = downloadableFiles,
+            if (item.files.isNotEmpty() && !item.needsFileSelection) {
+                val perFile = item.cached && capabilities.perFileLinks
+                DetailFilesCard(
+                    files = item.files,
                     // on Real-Debrid the files come together, the list is read-only
-                    isCached = item.cached && capabilities.perFileLinks,
+                    canGetLinks = perFile,
                     filterVideo = filterVideo,
                     onFilterVideoChange = { filterVideo = it },
                     filterAudio = filterAudio,
@@ -418,17 +327,29 @@ private fun TorrentDetailScreen(
                     onFilterSubtitlesChange = { filterSubtitles = it },
                     modifier = Modifier.bringIntoViewRequester(filesRequester),
                     filterFilesFullPath = filterFilesFullPath,
-                    onDownloadFile = onDownloadFile,
-                    // TorBox can unlock single files, pick several to avoid a zip
-                    onUnlockFiles = onUnlockFiles.takeIf { capabilities.perFileLinks && item.cached },
+                    onGetLink = onGetFileLink,
+                    // pick several files to avoid a zip
+                    onGetLinks = onGetFileLinks.takeIf { perFile },
                     unlockProgress = uiState.unlockProgress,
                 )
             }
-
-            // Bottom spacer for FAB
-            Spacer(modifier = Modifier.height(88.dp))
-        }
-    }
+        },
+        links = {
+            LinksCard(
+                links = uiState.unlockedFiles,
+                defaultPlayer = defaultPlayer,
+                onPlay = playLink,
+                onCopyAll = onCopyLinks,
+                onSavePlaylist = onSavePlaylist,
+                onClear = onClearLinks,
+                onRemove = onRemoveLink,
+                focusedLink = uiState.focusedLink,
+                onFocusedLinkShown = onFocusedLinkShown,
+                isUnlocking = uiState.unlockProgress != null,
+                showTokenWarning = capabilities.linksContainToken,
+            )
+        },
+    )
 
     (uiState.requeue as? RequeueState.Picking)?.let { picking ->
         FileSelectionDialog(
@@ -453,17 +374,6 @@ private fun TorrentDetailScreen(
         )
     }
 
-    pendingPlayUrl?.let { url ->
-        PlayChoiceDialog(
-            services = mediaPlayers,
-            onSelect = { selected, setAsDefault ->
-                onPlayMedia(selected, url, setAsDefault)
-                pendingPlayUrl = null
-            },
-            onDismiss = { pendingPlayUrl = null },
-        )
-    }
-
     if (uiState.showExportDialog) {
         TorrentExportDialog(
             onDismiss = { onShowExportDialog(false) },
@@ -473,26 +383,11 @@ private fun TorrentDetailScreen(
     }
 
     if (uiState.showDeleteConfirmDialog) {
-        AlertDialog(
-            onDismissRequest = { onShowDeleteDialog(false) },
-            title = { Text(text = stringResource(Res.string.delete_torrent_confirm_title)) },
-            text = { Text(text = stringResource(Res.string.delete_torrent_confirm_message)) },
-            confirmButton = {
-                TextButton(
-                    onClick = onConfirmDelete,
-                    colors =
-                        ButtonDefaults.textButtonColors(
-                            contentColor = MaterialTheme.colorScheme.error,
-                        ),
-                ) {
-                    Text(text = stringResource(Res.string.action_delete))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { onShowDeleteDialog(false) }) {
-                    Text(text = stringResource(Res.string.action_cancel))
-                }
-            },
+        DeleteConfirmDialog(
+            title = Res.string.delete_torrent_confirm_title,
+            message = Res.string.delete_torrent_confirm_message,
+            onDismiss = { onShowDeleteDialog(false) },
+            onConfirm = onConfirmDelete,
         )
     }
 }
@@ -651,393 +546,6 @@ private fun TorrentTransferProgressCard(
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold,
                 )
-            }
-        }
-    }
-}
-
-
-@Composable
-private fun TorrentDownloadLinkCard(
-    result: DownloadLinkResult,
-    modifier: Modifier = Modifier,
-    defaultPlayer: ExternalService? = null,
-    onPlay: () -> Unit = {},
-    onDismiss: () -> Unit,
-) {
-    OutlinedCard(
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Icon(
-                        painter = painterResource(Res.drawable.ic_download),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(20.dp),
-                    )
-                    Text(
-                        text = stringResource(Res.string.download_link_title),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
-                IconButton(
-                    onClick = onDismiss,
-                    modifier = Modifier.size(24.dp),
-                ) {
-                    Icon(
-                        painter = painterResource(Res.drawable.ic_close),
-                        contentDescription = "Dismiss",
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
-            }
-
-            val displayTitle = result.title.substringAfterLast('/').substringAfterLast('\\')
-            Text(
-                text = displayTitle,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 4,
-                overflow = TextOverflow.Ellipsis,
-            )
-
-            DownloadLinkTypeRow(isZipped = result.isZipped, fileType = result.fileType)
-
-            // Security Warning Banner, the link includes the API token
-            if (result.containsToken) {
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Row(
-                        modifier = Modifier.padding(10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        Icon(
-                            painter = painterResource(Res.drawable.ic_warning),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.size(20.dp),
-                        )
-                        Text(
-                            text = stringResource(Res.string.download_link_api_key_warning),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onErrorContainer,
-                            fontWeight = FontWeight.Medium,
-                        )
-                    }
-                }
-            }
-
-            Surface(
-                shape = RoundedCornerShape(8.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(
-                    text = result.url,
-                    style = MaterialTheme.typography.bodySmall,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(8.dp),
-                )
-            }
-
-            DownloadLinkActions(
-                url = result.url,
-                title = displayTitle,
-                downloadFileName = displayTitle.takeUnless { result.isZipped },
-                streamingPageUrl = result.streamingPageUrl,
-                defaultPlayer = defaultPlayer,
-                onPlay = onPlay,
-                origin = result.origin,
-            )
-        }
-    }
-}
-
-@Composable
-private fun TorrentActionsCard(
-    item: DebridTorrent,
-    uiState: TorrentDetailUiState,
-    capabilities: DebridCapabilities,
-    onUnlockAll: () -> Unit,
-    onUnlockAllMedia: () -> Unit,
-    onRequeue: () -> Unit,
-    onRefresh: () -> Unit,
-    onDownloadZip: () -> Unit,
-    modifier: Modifier = Modifier,
-    onDownloadDirect: (Int, String) -> Unit = { _, _ -> },
-    // several videos: turn on the Video filter and scroll to the file list
-    onShowVideos: () -> Unit = {},
-    downloadZipMode: DownloadZipMode = DownloadZipMode.ASK,
-    onShowExportDialog: () -> Unit,
-    onToggleFullInfo: () -> Unit,
-    onDelete: () -> Unit,
-) {
-    OutlinedCard(
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            // nothing to refresh once the item is cached or fully downloaded
-            val isRefreshable = !(item.cached || item.downloadFinished || item.progress >= 1.0)
-
-            Text(
-                text = stringResource(Res.string.actions),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
-            )
-
-            val selectedFiles = item.files.filter { it.selected }
-            // without zips a whole download works only with a single link, otherwise each file gets its own
-            val wholeAsLinks =
-                !capabilities.zipDownloads && selectedFiles.size > 1 && item.hosterLinks.size != 1
-            if (wholeAsLinks) {
-                val progress = uiState.unlockProgress
-                FilledTonalButton(
-                    onClick = onUnlockAll,
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = item.cached && progress == null && !uiState.isDeleting,
-                ) {
-                    if (progress != null) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(18.dp),
-                            strokeWidth = 2.dp,
-                        )
-                    } else {
-                        Icon(
-                            painter = painterResource(Res.drawable.ic_download),
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text =
-                            when {
-                                progress != null -> stringResource(Res.string.unlocking_progress, progress.first, progress.second)
-                                uiState.unlockedFiles.isNotEmpty() -> stringResource(Res.string.unlock_again)
-                                else -> stringResource(Res.string.unlock_all_files)
-                            },
-                    )
-                }
-            } else FilledTonalButton(
-                onClick = onDownloadZip,
-                modifier = Modifier.fillMaxWidth(),
-                enabled = item.cached && !uiState.isDownloading && !uiState.isDeleting,
-            ) {
-                if (uiState.isDownloading) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(18.dp),
-                        strokeWidth = 2.dp,
-                    )
-                } else {
-                    Icon(
-                        painter = painterResource(Res.drawable.ic_download),
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
-                Spacer(modifier = Modifier.width(8.dp))
-                val isZip =
-                    capabilities.zipDownloads &&
-                        wholeDownloadIsZipped(downloadZipMode, item.files, { it.name }, { it.mimetype })
-                Text(text = stringResource(if (isZip) Res.string.action_generate_zip else Res.string.action_download))
-            }
-
-            // a direct link for each media file instead of a zip (TorBox)
-            val mediaCount = remember(item.files) { item.files.mediaFiles().size }
-            if (capabilities.perFileLinks && item.cached && mediaCount >= 2) {
-                AllMediaLinksButton(
-                    mediaCount = mediaCount,
-                    progress = uiState.unlockProgress,
-                    hasUnlocked = uiState.unlockedFiles.isNotEmpty(),
-                    onClick = onUnlockAllMedia,
-                    enabled = !uiState.isDeleting,
-                )
-            }
-
-            // a full download with several files is zipped: offer the only video directly, or point to the file list
-            when (
-                val videos =
-                    if (item.cached && capabilities.perFileLinks) multiFileVideos(selectedFiles, { it.name }, { it.mimetype }) else null
-            ) {
-                is MultiFileVideos.Single -> {
-                    val video = videos.file
-                    SingleVideoShortcut(
-                        fileName = video.name,
-                        sizeText = convertToSize(video.size),
-                        enabled = !uiState.isDownloading && !uiState.isDeleting,
-                        onClick = { onDownloadDirect(video.id, video.name) },
-                    )
-                }
-
-                is MultiFileVideos.Many -> {
-                    MultipleVideosNotice(
-                        count = videos.count,
-                        enabled = !uiState.isDeleting,
-                        onShowVideos = onShowVideos,
-                    )
-                }
-
-                null -> {}
-            }
-
-            if (!item.cached && !item.needsFileSelection) {
-                Text(
-                    text = stringResource(Res.string.download_not_cached_warning),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-
-            // Export Button
-            if (item.cached.not() && capabilities.exportTorrent) {
-                OutlinedButton(
-                    onClick = onShowExportDialog,
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = !uiState.isExporting && !uiState.isDeleting,
-                ) {
-                    if (uiState.isExporting) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(18.dp),
-                            strokeWidth = 2.dp,
-                        )
-                    } else {
-                        Icon(
-                            painter = painterResource(Res.drawable.ic_download),
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(text = stringResource(Res.string.action_export))
-                }
-            }
-
-            if (item.cached.not() && capabilities.fullTorrentInfo) {
-                // Full Info Button
-                OutlinedButton(
-                    onClick = onToggleFullInfo,
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = !uiState.isLoadingFullInfo && !uiState.isDeleting,
-                ) {
-                    if (uiState.isLoadingFullInfo) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(18.dp),
-                            strokeWidth = 2.dp,
-                        )
-                    } else {
-                        Icon(
-                            painter = painterResource(Res.drawable.ic_info),
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = if (uiState.fullInfo == null) {
-                            stringResource(Res.string.action_full_info)
-                        } else if (uiState.isFullInfoExpanded) {
-                            stringResource(Res.string.hide_full_info)
-                        } else {
-                            stringResource(Res.string.show_full_info)
-                        },
-                    )
-                }
-            }
-
-            // Real-Debrid can't change the files of a torrent, it is added again instead
-            if (capabilities.reselectFiles && !item.needsFileSelection) {
-                val requeueing = uiState.requeue != null
-                OutlinedButton(
-                    onClick = onRequeue,
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = !requeueing && !uiState.isDeleting,
-                ) {
-                    if (requeueing) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(18.dp),
-                            strokeWidth = 2.dp,
-                        )
-                    } else {
-                        Icon(
-                            painter = painterResource(Res.drawable.ic_edit),
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(text = stringResource(Res.string.requeue_choose_files))
-                }
-            }
-
-            if (isRefreshable) {
-                // Refresh Button
-                OutlinedButton(
-                    onClick = onRefresh,
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = !uiState.isRefreshing && !uiState.isDeleting,
-                ) {
-                    if (uiState.isRefreshing) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(18.dp),
-                            strokeWidth = 2.dp,
-                        )
-                    } else {
-                        Icon(
-                            painter = painterResource(Res.drawable.ic_refresh),
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(text = stringResource(Res.string.action_refresh))
-                }
-            }
-
-            // Delete Button
-            OutlinedButton(
-                onClick = onDelete,
-                modifier = Modifier.fillMaxWidth(),
-                enabled = !uiState.isDeleting,
-                colors =
-                    ButtonDefaults.outlinedButtonColors(
-                        contentColor = MaterialTheme.colorScheme.error,
-                    ),
-            ) {
-                if (uiState.isDeleting) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(18.dp),
-                        strokeWidth = 2.dp,
-                    )
-                } else {
-                    Icon(
-                        painter = painterResource(Res.drawable.ic_delete),
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(text = stringResource(Res.string.action_delete))
             }
         }
     }
@@ -1202,449 +710,39 @@ private fun TorrentExportDialog(
     )
 }
 
-private fun formatFileNameDisplay(fullName: String, shortName: String): String {
-    val rawName = shortName.ifBlank { fullName.substringAfterLast('/') }
-    return if (rawName.length > 90) "…${rawName.takeLast(85)}" else rawName
-}
-
-private fun formatFilePathDisplay(fullName: String, shortName: String): String {
-    val normalized = fullName.replace('\\', '/').trim()
-    val fileName = shortName.ifBlank { normalized.substringAfterLast('/') }
-    val rawPath =
-        if (fileName.isNotEmpty() && normalized.endsWith(fileName)) {
-            normalized.removeSuffix(fileName).trimEnd('/')
-        } else {
-            normalized.substringBeforeLast('/', "")
-        }
-    return rawPath.ifBlank { "/" }
-}
-
-private fun DebridFile.isVideo(): Boolean = isVideoFile(name, mimetype)
-
-private fun DebridFile.isAudio(): Boolean = isAudioFile(name, mimetype)
-
-private fun DebridFile.isSubtitle(): Boolean = isSubtitleFile(name)
-
-// how many file rows are drawn at a time
-private const val FILE_ROWS_STEP = 100
-
-/** The texts shown for a file, computed once. */
-@Immutable
-private data class FileRowData(
-    val file: DebridFile,
-    val displayName: String,
-    val path: String,
-    val sizeText: String,
-    val fileType: FileTypeCategory?,
-    val downloadName: String,
-)
-
-private fun DebridFile.toRowData() =
-    FileRowData(
-        file = this,
-        displayName = formatFileNameDisplay(name, shortName),
-        path = formatFilePathDisplay(name, shortName),
-        sizeText = convertToSize(size),
-        fileType = detectFileTypeCategory(name, mimetype),
-        downloadName = shortName.ifBlank { name.substringAfterLast('/').substringAfterLast('\\') },
-    )
-
-/** A file of the list, redrawn only when its own state changes. */
-@Composable
-private fun TorrentFileRow(
-    row: FileRowData,
-    inSelection: Boolean,
-    checked: Boolean,
-    canDownload: Boolean,
-    onToggle: (Int) -> Unit,
-    onDownload: (Int, String) -> Unit,
-) {
-    val file = row.file
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .alpha(if (file.selected) 1f else 0.5f)
-                .then(if (inSelection) Modifier.clickable { onToggle(file.id) } else Modifier),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (inSelection) {
-            Checkbox(checked = checked, onCheckedChange = null)
-            Spacer(modifier = Modifier.width(8.dp))
-        }
-        Column(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Text(
-                text = row.displayName,
-                style = MaterialTheme.typography.bodyMedium,
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text(
-                    text = row.sizeText,
-                    style = MaterialTheme.typography.bodySmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                if (!file.selected) {
-                    Text(
-                        text = stringResource(Res.string.file_not_selected),
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                }
-                row.fileType?.let { category ->
-                    FileTypeBadge(category = category)
-                }
-            }
-            Text(
-                text = row.path,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 5,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-
-        if (canDownload) {
-            Spacer(modifier = Modifier.width(8.dp))
-            IconButton(
-                onClick = { onDownload(file.id, row.downloadName) },
-                modifier = Modifier.size(36.dp),
-            ) {
-                Icon(
-                    painter = painterResource(Res.drawable.ic_download),
-                    contentDescription = "Download ${file.name}",
-                    modifier = Modifier.size(20.dp),
-                    tint = MaterialTheme.colorScheme.primary,
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun TorrentFilesCard(
-    files: List<DebridFile>,
-    isCached: Boolean,
-    filterVideo: Boolean,
-    filterAudio: Boolean,
-    onFilterAudioChange: (Boolean) -> Unit,
-    filterSubtitles: Boolean,
-    onFilterSubtitlesChange: (Boolean) -> Unit,
-    onFilterVideoChange: (Boolean) -> Unit,
-    modifier: Modifier = Modifier,
-    filterFilesFullPath: Boolean = false,
-    onDownloadFile: (Int, String) -> Unit,
-    // set when single files can be unlocked together, enables the selection mode
-    onUnlockFiles: ((Set<Int>) -> Unit)? = null,
-    unlockProgress: Pair<Int, Int>? = null,
-) {
-    var searchQuery by rememberSaveable { mutableStateOf("") }
-    var selectionMode by rememberSaveable(files) { mutableStateOf(false) }
-    var selected by rememberSaveable(files) { mutableStateOf(emptySet<Int>()) }
-    val canSelect = isCached && onUnlockFiles != null
-    val isUnlocking = unlockProgress != null
-    // turning on the selection mode waits a frame, so the button can show it's working
-    var switchingMode by remember { mutableStateOf(false) }
-    LaunchedEffect(switchingMode) {
-        if (switchingMode) {
-            withFrameNanos { }
-            selectionMode = true
-            switchingMode = false
-        }
-    }
-    // the text of each row, computed once per file list instead of at every redraw
-    val rows = remember(files) { files.map { it.toRowData() } }
-    val toggleFile: (Int) -> Unit =
-        remember {
-            { id -> selected = if (id in selected) selected - id else selected + id }
-        }
-    val focusManager = LocalFocusManager.current
-
-    val filteredFiles =
-        remember(rows, searchQuery, filterFilesFullPath, filterVideo, filterAudio, filterSubtitles) {
-            rows.filter { row ->
-                val file = row.file
-                val fileNameOnly =
-                    file.shortName.ifBlank {
-                        file.name.substringAfterLast('/').substringAfterLast('\\')
-                    }
-                val matchesSearch =
-                    searchQuery.isBlank() ||
-                        fileNameOnly.contains(searchQuery, ignoreCase = true) ||
-                        (filterFilesFullPath && file.name.contains(searchQuery, ignoreCase = true))
-
-                val anyFilterActive = filterVideo || filterAudio || filterSubtitles
-                val matchesType =
-                    !anyFilterActive ||
-                        (filterVideo && file.isVideo()) ||
-                        (filterAudio && file.isAudio()) ||
-                        (filterSubtitles && file.isSubtitle())
-
-                matchesSearch && matchesType
-            }
-        }
-    // long lists are drawn in steps, drawing thousands of rows at once freezes the screen
-    var shownCount by rememberSaveable(files, searchQuery, filterVideo, filterAudio, filterSubtitles) {
-        mutableIntStateOf(FILE_ROWS_STEP)
-    }
-
-    OutlinedCard(
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            val isFiltered =
-                searchQuery.isNotBlank() || filterVideo || filterAudio || filterSubtitles
-            val countText =
-                if (isFiltered) "${filteredFiles.size}/${files.size}" else "${files.size}"
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "${stringResource(Res.string.torrent_files_title)} ($countText)",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    // Real-Debrid downloads only the picked files
-                    val selectedCount = files.count { it.selected }
-                    if (selectedCount < files.size) {
-                        Text(
-                            text = stringResource(Res.string.file_selection_selected_count, selectedCount, files.size),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-                if (canSelect) {
-                    TextButton(
-                        onClick = {
-                            if (selectionMode) {
-                                selectionMode = false
-                                selected = emptySet()
-                            } else {
-                                switchingMode = true
-                            }
-                        },
-                        enabled = !isUnlocking && !switchingMode,
-                    ) {
-                        if (switchingMode) {
-                            CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
-                            Spacer(modifier = Modifier.width(4.dp))
-                        } else if (!selectionMode) {
-                            Icon(
-                                painter = painterResource(Res.drawable.ic_check),
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp),
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                        }
-                        Text(text = stringResource(if (selectionMode) Res.string.cancel else Res.string.select_files))
-                    }
-                }
-            }
-
-            OutlinedTextField(
-                value = searchQuery,
-                onValueChange = { searchQuery = it },
-                placeholder = { Text(text = stringResource(Res.string.search_files_hint)) },
-                leadingIcon = {
-                    Icon(
-                        painter = painterResource(Res.drawable.ic_manage_search),
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp),
-                    )
-                },
-                trailingIcon = {
-                    if (searchQuery.isNotEmpty()) {
-                        IconButton(onClick = { searchQuery = "" }) {
-                            Icon(
-                                painter = painterResource(Res.drawable.ic_close),
-                                contentDescription = stringResource(Res.string.clear_search),
-                                modifier = Modifier.size(18.dp),
-                            )
-                        }
-                    }
-                },
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
-
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-            ) {
-                FilterChip(
-                    selected = filterVideo,
-                    onClick = { onFilterVideoChange(!filterVideo) },
-                    label = { Text(text = stringResource(Res.string.filter_video)) },
-                    leadingIcon = {
-                        Icon(
-                            painter = painterResource(Res.drawable.ic_movie),
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp),
-                        )
-                    },
-                )
-
-                FilterChip(
-                    selected = filterAudio,
-                    onClick = { onFilterAudioChange(!filterAudio) },
-                    label = { Text(text = stringResource(Res.string.filter_audio)) },
-                    leadingIcon = {
-                        Icon(
-                            painter = painterResource(Res.drawable.ic_audiotrack),
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp),
-                        )
-                    },
-                )
-
-                FilterChip(
-                    selected = filterSubtitles,
-                    onClick = { onFilterSubtitlesChange(!filterSubtitles) },
-                    label = { Text(text = stringResource(Res.string.filter_subtitles)) },
-                    leadingIcon = {
-                        Icon(
-                            painter = painterResource(Res.drawable.ic_subtitles),
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp),
-                        )
-                    },
-                )
-            }
-
-            if (canSelect && selectionMode) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    val report =
-                        remember(files, selected, filteredFiles) {
-                            selectionReport(files, selected, filteredFiles.map { it.file.id }.toSet())
-                        }
-                    SelectionReportText(report = report, modifier = Modifier.weight(1f))
-                    TextButton(
-                        onClick = { selected = selected + filteredFiles.filter { it.file.selected }.map { it.file.id } },
-                        enabled = !isUnlocking,
-                    ) {
-                        Text(text = stringResource(Res.string.select_shown))
-                    }
-                    TextButton(onClick = { selected = emptySet() }, enabled = selected.isNotEmpty() && !isUnlocking) {
-                        Text(text = stringResource(Res.string.clear_selection))
-                    }
-                }
-                FilledTonalButton(
-                    onClick = {
-                        onUnlockFiles?.invoke(selected)
-                        selected = emptySet()
-                        selectionMode = false
-                    },
-                    enabled = selected.isNotEmpty() && unlockProgress == null,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    if (unlockProgress != null) {
-                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text =
-                                stringResource(Res.string.unlocking_progress,
-                                    unlockProgress.first,
-                                    unlockProgress.second,
-                                ),
-                        )
-                    } else {
-                        Icon(
-                            painter = painterResource(Res.drawable.ic_download),
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(text = stringResource(Res.string.unlock_selected, selected.size))
-                    }
-                }
-            }
-
-            if (filteredFiles.isEmpty()) {
-                Text(
-                    text = stringResource(Res.string.no_files_found),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(vertical = 8.dp),
-                )
-            } else {
-                filteredFiles.take(shownCount).forEachIndexed { index, row ->
-                    if (index > 0) {
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    }
-                    val inSelection = canSelect && selectionMode && row.file.selected
-                    TorrentFileRow(
-                        row = row,
-                        inSelection = inSelection,
-                        checked = inSelection && row.file.id in selected,
-                        canDownload = isCached && !inSelection && row.file.selected && !isUnlocking,
-                        onToggle = toggleFile,
-                        onDownload = onDownloadFile,
-                    )
-                }
-                val hidden = filteredFiles.size - shownCount
-                if (hidden > 0) {
-                    TextButton(
-                        onClick = { shownCount += FILE_ROWS_STEP },
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text(text = stringResource(Res.string.show_more_files, minOf(hidden, FILE_ROWS_STEP), hidden))
-                    }
-                }
-            }
-        }
-    }
-}
-
 @Preview
 @Composable
 fun TorrentDetailScreenPreview() {
     NullSeekTheme {
-        Surface(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 16.dp),
-        ) {
-            TorrentDetailScreen(
-                item = mockTorrents.first(),
-                uiState = TorrentDetailUiState(torrent = mockTorrents.first()),
-                defaultPlayer = null,
-                mediaPlayers = emptyList(),
-                onPlayMedia = { _, _, _ -> },
-                onRefresh = {},
-                onDownloadZip = {},
-                onDownloadFile = { _, _ -> },
-                onDismissDownloadLink = {},
-                onConfirmDownloadModal = { _, _ -> },
-                onDismissDownloadModal = {},
-                onShowExportDialog = {},
-                onExportMagnet = {},
-                onExportTorrentFile = {},
-                onToggleFullInfo = {},
-                onShowDeleteDialog = {},
-                onConfirmDelete = {},
+        Surface(modifier = Modifier.fillMaxSize()) {
+            val torrent = mockTorrents.first()
+            TorrentDetailContent(
+                item = torrent,
+                uiState =
+                    TorrentDetailUiState(
+                        torrent = torrent,
+                        unlockedFiles =
+                            listOf(
+                                UnlockedFile(
+                                    name = "${torrent.name}.zip",
+                                    size = torrent.size,
+                                    url = "https://example.com/zip",
+                                    streamingPageUrl = null,
+                                    fileType = null,
+                                    wholeItem = true,
+                                    isZipped = true,
+                                ),
+                                UnlockedFile(
+                                    name = "sample.mkv",
+                                    size = null,
+                                    url = "",
+                                    streamingPageUrl = null,
+                                    fileType = null,
+                                    fileId = 1,
+                                    error = "The provider is busy",
+                                ),
+                            ),
+                    ),
             )
         }
     }

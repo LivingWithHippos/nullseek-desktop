@@ -1,7 +1,6 @@
 package com.github.livingwithhippos.nullseek.ui.lists.torrent
 
 import com.github.livingwithhippos.nullseek.ui.lists.downloadOrigin
-import com.github.livingwithhippos.nullseek.core.data.download.DownloadOrigin
 import com.github.livingwithhippos.nullseek.platform.text
 
 import androidx.lifecycle.ViewModel
@@ -30,6 +29,8 @@ import com.github.livingwithhippos.nullseek.data.repository.DownloadZipMode
 import com.github.livingwithhippos.nullseek.data.repository.ExternalServicesRepository
 import com.github.livingwithhippos.nullseek.data.repository.PreferencesRepository
 import com.github.livingwithhippos.nullseek.ui.lists.UnlockedFile
+import com.github.livingwithhippos.nullseek.ui.lists.withLink
+import com.github.livingwithhippos.nullseek.ui.lists.detail.PendingDownload
 import com.github.livingwithhippos.nullseek.ui.lists.buildM3u8Playlist
 import com.github.livingwithhippos.nullseek.ui.lists.playlistEntries
 import com.github.livingwithhippos.nullseek.ui.lists.mediaFiles
@@ -37,7 +38,6 @@ import com.github.livingwithhippos.nullseek.ui.lists.notUnlockedIn
 import com.github.livingwithhippos.nullseek.ui.lists.playlistFileName
 import com.github.livingwithhippos.nullseek.ui.lists.unlockOneByOne
 import com.github.livingwithhippos.nullseek.ui.lists.unlockSummary
-import com.github.livingwithhippos.nullseek.utils.FileTypeCategory
 import com.github.livingwithhippos.nullseek.utils.detectFileTypeCategory
 import com.github.livingwithhippos.nullseek.utils.isStreamableOrSubtitle
 import com.github.livingwithhippos.nullseek.utils.saveFileToPublicDownloads
@@ -55,26 +55,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.koin.core.annotation.KoinViewModel
-
-data class DownloadLinkResult(
-    val url: String,
-    val title: String,
-    // multi-file downloads are always zipped by the server, whatever was requested
-    val isZipped: Boolean = false,
-    // set only for direct (non-zipped) links
-    val fileType: FileTypeCategory? = null,
-    // a page that streams the file in the browser (Real-Debrid)
-    val streamingPageUrl: String? = null,
-    // the link includes the API token and must not be shared (TorBox)
-    val containsToken: Boolean = true,
-    // where the link comes from, kept by the downloads queued from it
-    val origin: DownloadOrigin? = null,
-)
-
-data class PendingDownload(
-    val fileId: Int? = null,
-    val fileName: String? = null,
-)
 
 sealed interface TorrentDetailEvent {
     data class ShowMessage(
@@ -113,14 +93,15 @@ data class TorrentDetailUiState(
     val accountId: Long? = null,
     val isSelectingFiles: Boolean = false,
     val requeue: RequeueState? = null,
-    /** files of a multi-link torrent unlocked so far (Real-Debrid) */
+    /** every link got for this torrent: the whole download, single files and batch unlocks */
     val unlockedFiles: List<UnlockedFile> = emptyList(),
+    /** key of the link just added, opened and scrolled to by the links card */
+    val focusedLink: String? = null,
     /** done and total links while unlocking, null when idle */
     val unlockProgress: Pair<Int, Int>? = null,
     val isRefreshing: Boolean = false,
     val isDownloading: Boolean = false,
     val isDeleting: Boolean = false,
-    val downloadLinkResult: DownloadLinkResult? = null,
     val isExporting: Boolean = false,
     val isLoadingFullInfo: Boolean = false,
     val fullInfo: TorrentFullInfo? = null,
@@ -259,7 +240,7 @@ class TorrentDetailViewModel(
         val torrent = _uiState.value.torrent ?: return
         if (!torrent.cached) {
             viewModelScope.launch {
-                _events.emit(TorrentDetailEvent.ShowMessage("Download is only available for ready torrents"))
+                _events.emit(TorrentDetailEvent.ShowMessage("Links are only available for ready torrents"))
             }
             return
         }
@@ -363,7 +344,7 @@ class TorrentDetailViewModel(
         val torrent = _uiState.value.torrent ?: return
         if (!torrent.cached) {
             viewModelScope.launch {
-                _events.emit(TorrentDetailEvent.ShowMessage("Download is only available for ready torrents"))
+                _events.emit(TorrentDetailEvent.ShowMessage("Links are only available for ready torrents"))
             }
             return
         }
@@ -410,26 +391,27 @@ class TorrentDetailViewModel(
                         baseName
                     }
                 val title = rawTitle.substringAfterLast('/').substringAfterLast('\\')
-                _uiState.value =
-                    _uiState.value.copy(
-                        downloadLinkResult =
-                            DownloadLinkResult(
-                                url = url,
-                                title = title,
-                                isZipped = isZipped,
-                                fileType = fileType,
-                                streamingPageUrl = link.streamingPageUrl,
-                                containsToken = service.capabilities.linksContainToken,
-                                origin = torrent.downloadOrigin(accountId, fileId, zip),
-                            ),
+                val entry =
+                    UnlockedFile(
+                        name = title,
+                        size = if (fileId == null) torrent.size else target?.size,
+                        url = url,
+                        streamingPageUrl = link.streamingPageUrl,
+                        fileType = fileType,
+                        fileId = fileId,
+                        origin = torrent.downloadOrigin(accountId, fileId, zip),
+                        wholeItem = fileId == null,
+                        isZipped = isZipped,
                     )
+                _uiState.value =
+                    _uiState.value.copy(unlockedFiles = _uiState.value.unlockedFiles.withLink(entry), focusedLink = entry.key)
             } else if (response is DebridResult.Err) {
                 _events.emit(
                     TorrentDetailEvent.ShowMessage(
                         if (response.error == DebridError.Unsupported) {
                             "Pick a single file, this provider can't zip the whole download"
                         } else {
-                            response.error.describe("Failed to generate download link")
+                            response.error.describe("Failed to get the link")
                         },
                     ),
                 )
@@ -492,7 +474,7 @@ class TorrentDetailViewModel(
                 _events.emit(TorrentDetailEvent.ShowMessage("No links to unlock yet"))
                 return@launch
             }
-            _uiState.value = _uiState.value.copy(unlockedFiles = emptyList(), unlockProgress = 0 to links.size)
+            _uiState.value = _uiState.value.copy(unlockProgress = 0 to links.size)
             val failures = mutableListOf<String>()
             // links follow the selected files, used to name the ones that fail
             val linkNames = loaded.files.filter { it.linkIndex != null }.associate { it.linkIndex to it.shortName }
@@ -509,7 +491,7 @@ class TorrentDetailViewModel(
                         _uiState.value =
                             _uiState.value.copy(
                                 unlockedFiles =
-                                    _uiState.value.unlockedFiles +
+                                    _uiState.value.unlockedFiles.withLink(
                                         UnlockedFile(
                                             name = name,
                                             size = link.size,
@@ -518,6 +500,7 @@ class TorrentDetailViewModel(
                                             fileType = detectFileTypeCategory(name, link.mimeType),
                                             origin = loaded.downloadOrigin(accountId, fileId = null, zip = false, hosterLink = hosterLink),
                                         ),
+                                    ),
                             )
                     }
 
@@ -527,7 +510,7 @@ class TorrentDetailViewModel(
                         _uiState.value =
                             _uiState.value.copy(
                                 unlockedFiles =
-                                    _uiState.value.unlockedFiles +
+                                    _uiState.value.unlockedFiles.withLink(
                                         UnlockedFile(
                                             name = linkNames[index]?.takeIf { it.isNotBlank() } ?: "File ${index + 1}",
                                             size = null,
@@ -535,7 +518,9 @@ class TorrentDetailViewModel(
                                             streamingPageUrl = null,
                                             fileType = null,
                                             error = reason,
+                                            origin = loaded.downloadOrigin(accountId, fileId = null, zip = false, hosterLink = hosterLink),
                                         ),
+                                    ),
                             )
                     }
                 }
@@ -556,7 +541,7 @@ class TorrentDetailViewModel(
         val accountId = _uiState.value.accountId
         val targets = torrent.files.filter { it.id in fileIds }.notUnlockedIn(_uiState.value.unlockedFiles)
         if (targets.isEmpty()) {
-            viewModelScope.launch { _events.emit(TorrentDetailEvent.ShowMessage("These files are already unlocked")) }
+            viewModelScope.launch { _events.emit(TorrentDetailEvent.ShowMessage("These files already have a link")) }
             return
         }
         viewModelScope.launch {
@@ -598,7 +583,18 @@ class TorrentDetailViewModel(
 
     fun clearUnlockedFiles() {
         if (_uiState.value.unlockProgress != null) return
-        _uiState.value = _uiState.value.copy(unlockedFiles = emptyList())
+        _uiState.value = _uiState.value.copy(unlockedFiles = emptyList(), focusedLink = null)
+    }
+
+    /** Drops one link from the list. */
+    fun removeLink(key: String) {
+        if (_uiState.value.unlockProgress != null) return
+        _uiState.value = _uiState.value.copy(unlockedFiles = _uiState.value.unlockedFiles.filterNot { it.key == key })
+    }
+
+    /** The links card opened the new link. */
+    fun consumeFocusedLink() {
+        _uiState.value = _uiState.value.copy(focusedLink = null)
     }
 
     /** Saves an M3U8 playlist with the unlocked links in the Downloads folder. */
@@ -641,10 +637,6 @@ class TorrentDetailViewModel(
         if (links.isEmpty()) return
         setClipboardText(links.joinToString("\n"))
         viewModelScope.launch { _events.emit(TorrentDetailEvent.ShowMessage("Copied ${links.size} links to the clipboard")) }
-    }
-
-    fun dismissDownloadLink() {
-        _uiState.value = _uiState.value.copy(downloadLinkResult = null)
     }
 
     fun showExportDialog(show: Boolean) {

@@ -133,7 +133,7 @@ fun DetailOverviewCard(
                         Spacer(modifier = Modifier.width(4.dp))
                         CopyButton(
                             text = info.hash,
-                            description = "Copy Hash",
+                            description = stringResource(Res.string.copy_hash),
                         )
                     }
                 }

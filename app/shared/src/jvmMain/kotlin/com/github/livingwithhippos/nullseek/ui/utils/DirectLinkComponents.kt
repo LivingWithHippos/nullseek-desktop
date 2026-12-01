@@ -38,6 +38,8 @@ fun DownloadLinkTypeRow(
     isZipped: Boolean,
     fileType: FileTypeCategory?,
     modifier: Modifier = Modifier,
+    // explains why a zip can't be streamed
+    showZipHint: Boolean = true,
 ) {
     Column(
         modifier = modifier,
@@ -74,7 +76,7 @@ fun DownloadLinkTypeRow(
                 FileTypeBadge(category = fileType)
             }
         }
-        if (isZipped) {
+        if (isZipped && showZipHint) {
             Text(
                 text = stringResource(Res.string.download_link_zipped_hint),
                 style = MaterialTheme.typography.bodySmall,
@@ -103,7 +105,7 @@ fun SingleVideoShortcut(
             modifier = Modifier.fillMaxWidth(),
         ) {
             Icon(
-                painter = painterResource(Res.drawable.ic_play_arrow),
+                painter = painterResource(Res.drawable.ic_link),
                 contentDescription = null,
                 modifier = Modifier.size(18.dp),
             )

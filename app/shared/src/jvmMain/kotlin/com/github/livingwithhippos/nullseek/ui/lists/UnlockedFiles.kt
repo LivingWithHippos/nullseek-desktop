@@ -12,7 +12,10 @@ import com.github.livingwithhippos.nullseek.utils.isAudioFile
 import com.github.livingwithhippos.nullseek.utils.isSubtitleFile
 import com.github.livingwithhippos.nullseek.utils.isVideoFile
 
-/** A file of a download, unlocked with its own link. */
+/**
+ * A link got from the provider: one file of a download, or the whole download ([wholeItem]).
+ * Every link of a detail page is kept in one list of these.
+ */
 @Immutable
 data class UnlockedFile(
     val name: String,
@@ -26,8 +29,29 @@ data class UnlockedFile(
     val error: String? = null,
     /** where the link comes from, kept by the downloads queued from it */
     val origin: DownloadOrigin? = null,
+    /** the link is for the whole download, not one of its files */
+    val wholeItem: Boolean = false,
+    /** the provider bundles the content in a zip archive */
+    val isZipped: Boolean = false,
 ) {
     val failed: Boolean get() = error != null
+
+    /** What the link is for: a newer link for the same target replaces this one in the list. */
+    val key: String
+        get() =
+            when {
+                wholeItem -> "whole"
+                fileId != null -> "file:$fileId"
+                origin?.hosterLink != null -> "hoster:${origin.hosterLink}"
+                url.isNotBlank() -> "url:$url"
+                else -> "name:$name"
+            }
+}
+
+/** The list with [link] in place of the link for the same target, or added at the end. */
+fun List<UnlockedFile>.withLink(link: UnlockedFile): List<UnlockedFile> {
+    val index = indexOfFirst { it.key == link.key }
+    return if (index < 0) this + link else toMutableList().also { it[index] = link }
 }
 
 /** The video and audio files that can be downloaded. */
@@ -64,8 +88,7 @@ suspend fun unlockOneByOne(
         if (!isStillCurrent()) return null
         val name = file.shortName.ifBlank { file.name.substringAfterLast('/') }
         val fileType = detectFileTypeCategory(file.name, file.mimetype)
-        files =
-            files +
+        val entry =
             when (result) {
                 is DebridResult.Ok -> {
                     unlocked++
@@ -91,9 +114,11 @@ suspend fun unlockOneByOne(
                         fileType = fileType,
                         fileId = file.id,
                         error = reason,
+                        origin = origin(file),
                     )
                 }
             }
+        files = files.withLink(entry)
         onUpdate(files, index + 1 to targets.size)
     }
     onUpdate(files, null)
@@ -102,7 +127,7 @@ suspend fun unlockOneByOne(
 
 /** The files of [candidates] not unlocked yet, the failed ones are tried again. */
 fun List<DebridFile>.notUnlockedIn(unlocked: List<UnlockedFile>): List<DebridFile> {
-    val done = unlocked.filter { !it.failed }.mapNotNull { it.fileId }.toSet()
+    val done = unlocked.filter { !it.failed && !it.wholeItem }.mapNotNull { it.fileId }.toSet()
     return filter { it.id !in done }
 }
 
@@ -113,11 +138,11 @@ fun unlockSummary(
 ): String {
     val reason = failures.distinct().singleOrNull()
     return when {
-        failures.isEmpty() -> "Unlocked $unlocked files"
-        unlocked == 0 && reason != null -> "Failed to unlock the files: $reason"
-        unlocked == 0 -> "Failed to unlock the files, see the list for the reasons"
-        reason != null -> "Unlocked $unlocked files, ${failures.size} failed: $reason"
-        else -> "Unlocked $unlocked files, ${failures.size} failed, see the list for the reasons"
+        failures.isEmpty() -> "Got links for $unlocked files"
+        unlocked == 0 && reason != null -> "Failed to get the links: $reason"
+        unlocked == 0 -> "Failed to get the links, see the list for the reasons"
+        reason != null -> "Got links for $unlocked files, ${failures.size} failed: $reason"
+        else -> "Got links for $unlocked files, ${failures.size} failed, see the list for the reasons"
     }
 }
 
@@ -157,6 +182,7 @@ const val PLAYLIST_MIME_TYPE = "application/vnd.apple.mpegurl"
 
 /** True for video and audio files, the only ones a playlist can play. */
 fun UnlockedFile.isPlayable(): Boolean =
+    !isZipped &&
     when (fileType) {
         FileTypeCategory.VIDEO, FileTypeCategory.AUDIO -> true
         null -> isVideoFile(name) || isAudioFile(name)

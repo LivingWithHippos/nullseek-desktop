@@ -132,11 +132,11 @@ fun DownloadAllButtons(
     files: List<UnlockedFile>,
     modifier: Modifier = Modifier,
 ) {
+    val downloadable = files.filter { it.url.isNotBlank() }
+    if (downloadable.size < 2) return
     val manager = koinInject<DownloadManager>()
     val scope = rememberCoroutineScope()
     val folderTitle = stringResource(Res.string.download_choose_folder)
-    val downloadable = files.filter { it.url.isNotBlank() }
-    if (downloadable.size < 2) return
 
     fun queueAll(directory: File?) {
         scope.launch {

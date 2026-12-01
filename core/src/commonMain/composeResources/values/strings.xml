@@ -107,7 +107,7 @@
     <string name="download_link_title">Download Link</string>
     <string name="copy_link">Copy</string>
     <string name="download_link_copied">Download link copied to clipboard</string>
-    <string name="download_not_cached_warning">Downloads are only available for cached torrents</string>
+    <string name="download_not_cached_warning">Links are only available for cached torrents</string>
     <string name="generating_download_link">Generating download link…</string>
     <string name="export_dialog_title">Export Torrent</string>
     <string name="export_as_magnet">Export Magnet Link</string>
@@ -133,7 +133,7 @@
     <string name="filter_subtitles">Subtitles</string>
     <string name="web_download_refreshed">Web download info refreshed</string>
     <string name="web_download_refresh_failed">Failed to refresh web download info</string>
-    <string name="web_download_not_cached_warning">Downloads are only available for cached web downloads</string>
+    <string name="web_download_not_cached_warning">Links are only available for cached web downloads</string>
     <string name="web_download_deleted">Web download deleted</string>
     <string name="web_download_delete_failed">Failed to delete web download</string>
     <string name="delete_web_download_confirm_title">Delete Web Download</string>
@@ -143,7 +143,7 @@
     <string name="share_source_link">Share Source Link</string>
     <string name="usenet_refreshed">Usenet download info refreshed</string>
     <string name="usenet_refresh_failed">Failed to refresh usenet info</string>
-    <string name="usenet_not_cached_warning">Downloads are only available for cached usenet downloads</string>
+    <string name="usenet_not_cached_warning">Links are only available for cached usenet downloads</string>
     <string name="usenet_deleted">Usenet download deleted</string>
     <string name="usenet_delete_failed">Failed to delete usenet download</string>
     <string name="delete_usenet_confirm_title">Delete Usenet Download</string>
@@ -414,8 +414,8 @@
     <string name="download_link_zipped">ZIP archive</string>
     <string name="download_link_direct">Direct link</string>
     <string name="download_link_zipped_hint">Zipped links can't be streamed. Download a single media file for a direct link.</string>
-    <string name="download_mixed_notice">Downloading everything creates a zip. To stream, use the button above or select a video from the file list below.</string>
-    <string name="download_largest_video">Download only the video</string>
+    <string name="download_mixed_notice">The whole download comes as a zip, which can&apos;t be streamed. Get a link for the video only, or pick a file from the list.</string>
+    <string name="download_largest_video">Get link for the video only</string>
     <string name="download_multiple_videos_title">%1$d videos found</string>
     <string name="download_multiple_videos_notice">Pick a video from the file list to get its streamable link.</string>
     <string name="download_show_videos">Show videos</string>
@@ -589,7 +589,7 @@
     <string name="action_stream_browser">Stream in browser</string>
     <string name="unlock_all_files">Unlock all files</string>
     <string name="unlock_again">Unlock again</string>
-    <string name="unlocking_progress">Unlocking %1$d of %2$d…</string>
+    <string name="unlocking_progress">Getting links %1$d of %2$d…</string>
     <string name="unlocked_files_title">Unlocked files (%1$d)</string>
     <string name="select_files">Select</string>
     <string name="selection_count">%1$d selected</string>
@@ -600,6 +600,20 @@
     <string name="file_not_selected">Not selected</string>
     <string name="unlock_failed_count">%1$d failed</string>
     <string name="unlock_all_media">Links for all media (%1$d)</string>
+    <string name="get_links_title">Get links</string>
+    <string name="get_link_whole">Get link for the whole download</string>
+    <string name="get_link_whole_zip">Get zip link for the whole download (%1$s)</string>
+    <string name="get_links_all_files">Get links for all files</string>
+    <string name="get_links_all_media">Get links for all media (%1$d)</string>
+    <string name="get_links_selected">Get links for selected (%1$d)</string>
+    <string name="get_link_for_file">Get link for %1$s</string>
+    <string name="links_title">Links (%1$d)</string>
+    <string name="links_empty">Links you get appear here, ready to play, download or copy.</string>
+    <string name="link_whole_download">Whole download</string>
+    <string name="link_remove">Remove link</string>
+    <string name="links_clear">Clear all links</string>
+    <string name="detail_more_actions">More actions</string>
+    <string name="copy_hash">Copy hash</string>
     <string name="save_playlist">Save M3U8 playlist</string>
     <string name="playlist_sort_title">Sort playlists alphabetically</string>
     <string name="playlist_sort_summary">Order the files of saved M3U8 playlists by name, numbers in order (useful for series)</string>
