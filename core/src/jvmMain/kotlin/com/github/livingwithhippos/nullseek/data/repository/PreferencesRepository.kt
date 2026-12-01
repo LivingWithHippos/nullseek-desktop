@@ -78,6 +78,18 @@ enum class ThemeColor {
 class PreferencesRepository(
     private val dataStore: DataStore<Preferences>,
 ) {
+    /**
+     * Puts every setting back to its default by removing the stored values. The search history
+     * is kept, since it's data rather than a setting.
+     */
+    suspend fun resetSettings() {
+        dataStore.edit { preferences ->
+            val history = preferences[searchHistoryKey]
+            preferences.clear()
+            history?.let { preferences[searchHistoryKey] = it }
+        }
+    }
+
     private val zipModeKey = stringPreferencesKey("download_zip_mode")
     private val defaultSeedingKey = stringPreferencesKey("default_seeding_option")
     private val pagingLoadSizeKey = intPreferencesKey("paging_load_size")

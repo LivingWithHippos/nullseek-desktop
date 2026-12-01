@@ -679,7 +679,16 @@
     <string name="settings_category_downloads">Downloads</string>
     <string name="settings_category_search">Search</string>
     <string name="settings_category_lists">Lists and files</string>
-    <string name="settings_category_backup">Backup and about</string>
+    <string name="settings_category_backup">Backup, data and about</string>
+    <string name="data_preference_title">App data</string>
+    <string name="data_preference_summary">The database (accounts, add-ons, indexers, downloads) and the settings are kept in this folder.</string>
+    <string name="data_open_folder">Open folder</string>
+    <string name="data_open_folder_failed">Couldn\'t open the folder</string>
+    <string name="data_reset_settings">Reset settings</string>
+    <string name="data_reset_confirm_title">Reset settings?</string>
+    <string name="data_reset_confirm_message">Every setting goes back to its default, including the theme, the download folder and the DNS option. Accounts, add-ons, indexers, downloads and the search history are kept.</string>
+    <string name="data_reset_confirm_action">Reset</string>
+    <string name="data_reset_done">Settings reset</string>
     <!-- download settings -->
     <string name="download_settings_title">Downloads</string>
     <string name="download_settings_folder">Default download folder</string>

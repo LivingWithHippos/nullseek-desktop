@@ -193,6 +193,9 @@ fun SettingsScreen(
             onRestoreBackup = {
                 restoreBackup()
             },
+            dataDirectory = viewModel.dataDirectory,
+            onOpenDataFolder = { viewModel.openDataFolder() },
+            onResetSettings = { viewModel.resetSettings() },
             onNavigateToExternalServices = onNavigateToExternalServices,
             onNavigateToProviders = onNavigateToProviders,
             modifier = Modifier.padding(innerPadding),
@@ -246,11 +249,38 @@ fun SettingsScreen(
     isBackupBusy: Boolean = false,
     onCreateBackup: () -> Unit = {},
     onRestoreBackup: () -> Unit = {},
+    dataDirectory: String = "",
+    onOpenDataFolder: () -> Unit = {},
+    onResetSettings: () -> Unit = {},
     onNavigateToExternalServices: () -> Unit = {},
     onNavigateToProviders: () -> Unit = {},
 ) {
     var showExternalDisclaimerDialog by rememberSaveable { mutableStateOf(false) }
     var showRestoreConfirmDialog by rememberSaveable { mutableStateOf(false) }
+    var showResetConfirmDialog by rememberSaveable { mutableStateOf(false) }
+
+    if (showResetConfirmDialog) {
+        AlertDialog(
+            onDismissRequest = { showResetConfirmDialog = false },
+            title = { Text(text = stringResource(Res.string.data_reset_confirm_title)) },
+            text = { Text(text = stringResource(Res.string.data_reset_confirm_message)) },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showResetConfirmDialog = false
+                        onResetSettings()
+                    },
+                ) {
+                    Text(text = stringResource(Res.string.data_reset_confirm_action))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showResetConfirmDialog = false }) {
+                    Text(text = stringResource(Res.string.cancel))
+                }
+            },
+        )
+    }
 
     if (showExternalDisclaimerDialog) {
         AlertDialog(
@@ -421,6 +451,13 @@ fun SettingsScreen(
                     isBusy = isBackupBusy,
                     onCreateBackup = onCreateBackup,
                     onRestoreClick = { showRestoreConfirmDialog = true },
+                )
+            }
+            item {
+                DataSettingsCard(
+                    dataDirectory = dataDirectory,
+                    onOpenFolder = onOpenDataFolder,
+                    onResetClick = { showResetConfirmDialog = true },
                 )
             }
             if (showDonations) {

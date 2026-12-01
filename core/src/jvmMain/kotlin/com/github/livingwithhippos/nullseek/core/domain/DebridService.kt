@@ -12,6 +12,9 @@ interface DebridService {
 
     fun setToken(token: String)
 
+    /** Forgets the data kept in memory between calls. */
+    fun clearCaches() {}
+
     suspend fun user(): DebridResult<UserProfile>
 
     // torrents

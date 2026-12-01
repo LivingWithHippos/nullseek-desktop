@@ -58,6 +58,8 @@ import com.github.livingwithhippos.nullseek.data.repository.ThemeColor
 import com.github.livingwithhippos.nullseek.data.repository.ThemeMode
 import com.github.livingwithhippos.nullseek.ui.newdownload.labelRes
 import com.github.livingwithhippos.nullseek.ui.theme.Button
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material3.ButtonDefaults
 import com.github.livingwithhippos.nullseek.ui.theme.FilterChip
 import com.github.livingwithhippos.nullseek.ui.theme.OutlinedButton
 import com.github.livingwithhippos.nullseek.ui.theme.TextButton
@@ -452,6 +454,59 @@ internal fun BackupSettingsCard(
                     modifier = Modifier.weight(1f),
                 ) {
                     Text(text = stringResource(Res.string.backup_restore_button))
+                }
+            }
+        }
+    }
+}
+
+/** Where the app keeps its data, and a reset of the settings. */
+@Composable
+internal fun DataSettingsCard(
+    dataDirectory: String,
+    onOpenFolder: () -> Unit,
+    onResetClick: () -> Unit,
+) {
+    OutlinedCard(
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                text = stringResource(Res.string.data_preference_title),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+            )
+            Text(
+                text = stringResource(Res.string.data_preference_summary),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            // selectable, so the path can be copied
+            SelectionContainer {
+                Text(text = dataDirectory, style = MaterialTheme.typography.bodySmall)
+            }
+
+            Spacer(modifier = Modifier.height(4.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                OutlinedButton(
+                    onClick = onOpenFolder,
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Text(text = stringResource(Res.string.data_open_folder))
+                }
+                OutlinedButton(
+                    onClick = onResetClick,
+                    modifier = Modifier.weight(1f),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                ) {
+                    Text(text = stringResource(Res.string.data_reset_settings))
                 }
             }
         }

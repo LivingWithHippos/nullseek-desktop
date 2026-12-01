@@ -57,6 +57,10 @@ class RealDebridService(
         client.updateBearerToken(token)
     }
 
+    override fun clearCaches() {
+        synchronized(webCache) { webCache.clear() }
+    }
+
     private suspend fun <T> call(block: suspend () -> RdApiResult<T>): DebridResult<T> {
         limiter.acquire()
         return when (val result = block()) {

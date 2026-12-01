@@ -24,6 +24,12 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import com.github.livingwithhippos.nullseek.core.di.appDataDirectory
+import com.github.livingwithhippos.nullseek.core.domain.DebridServiceProvider
+import com.github.livingwithhippos.nullseek.utils.openFolder
+import java.io.File
 import org.koin.core.annotation.KoinViewModel
 
 sealed interface SettingsEvent {
@@ -42,7 +48,27 @@ sealed interface SettingsEvent {
 class SettingsViewModel(
     private val preferencesRepository: PreferencesRepository,
     private val backupRepository: BackupRepository,
+    private val debridProvider: DebridServiceProvider,
 ) : ViewModel() {
+    /** The folder with the database and the settings file. */
+    val dataDirectory: String = appDataDirectory().absolutePath
+
+    fun openDataFolder() {
+        viewModelScope.launch {
+            val opened = withContext(Dispatchers.IO) { openFolder(File(dataDirectory)) }
+            if (!opened) _events.emit(SettingsEvent.ShowMessage(Res.string.data_open_folder_failed))
+        }
+    }
+
+    /** Puts every setting back to its default; accounts, add-ons, indexers and downloads are kept. */
+    fun resetSettings() {
+        viewModelScope.launch {
+            preferencesRepository.resetSettings()
+            debridProvider.clearCaches()
+            _events.emit(SettingsEvent.ShowMessage(Res.string.data_reset_done))
+        }
+    }
+
     private val _events = MutableSharedFlow<SettingsEvent>()
     val events: SharedFlow<SettingsEvent> = _events.asSharedFlow()
 

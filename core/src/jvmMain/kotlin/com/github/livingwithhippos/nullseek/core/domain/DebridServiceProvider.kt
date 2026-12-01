@@ -33,6 +33,11 @@ class DebridServiceProvider(
 
     fun forKind(kind: ProviderKind): DebridService = services.getValue(kind)
 
+    /** Forgets what every service keeps in memory. */
+    fun clearCaches() {
+        services.values.forEach { it.clearCaches() }
+    }
+
     /** a separate service instance, to check a token or to work in the background */
     fun newTemp(
         kind: ProviderKind,
